@@ -350,7 +350,7 @@ export const fr = {
   "footer.cookies": "Cookies",
   "footer.delivery": "Livraison",
   "footer.allergens": "Allergènes",
-  "footer.mvp": "v0.8.0 — projet de fin de cours « Building Digital Products with Generative AI ».",
+  "footer.mvp": "v0.9.0 — projet de fin de cours « Building Digital Products with Generative AI ».",
   "footer.illustrations":
     "Les visuels produits sont des illustrations, pas des photos de réalisations. Prix et informations à valider par KEMATCH EVENT.",
 
@@ -471,6 +471,8 @@ export const fr = {
   "est.disclaimer": "Estimation automatique à titre indicatif. KEMATCH EVENT vous envoie ensuite un devis détaillé et confirmé.",
   "est.finalTitle": "Votre devis détaillé",
   "est.finalTotal": "Total du devis (TVA comprise)",
+  "track.downloadPdf": "Télécharger mon devis (PDF)",
+  "err.pdfNotReady": "Votre devis détaillé n'est pas encore disponible : KEMATCH EVENT vous l'enverra bientôt.",
 } as const;
 
 export type MessageKey = keyof typeof fr;

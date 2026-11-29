@@ -81,6 +81,31 @@ export function TrackPage() {
     else setError((json.error as MessageKey) ?? "err.generic");
   };
 
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const downloadPdf = async (ref: string) => {
+    setPdfLoading(true);
+    try {
+      const res = await fetch("/api/quotes/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: ref, email }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        setError((json.error as MessageKey) ?? "err.generic");
+        return;
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Devis-${ref}-KEMATCH-EVENT.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } finally {
+      setPdfLoading(false);
+    }
+  };
+
   const field = "mt-1 w-full rounded-lg border border-copper/40 bg-card px-3 py-2";
 
   return (
@@ -128,7 +153,16 @@ export function TrackPage() {
           )}
           <div className="mt-6">
             {result.quote.quoteLines?.length && result.quote.quotedCents !== undefined ? (
-              <FinalQuoteView lines={result.quote.quoteLines} totalCents={result.quote.quotedCents} />
+              <>
+                <FinalQuoteView lines={result.quote.quoteLines} totalCents={result.quote.quotedCents} />
+                <button
+                  onClick={() => downloadPdf(result.quote.reference)}
+                  disabled={pdfLoading}
+                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-terracotta px-5 py-3 text-sm font-medium text-white hover:bg-coral disabled:opacity-50"
+                >
+                  📄 {pdfLoading ? t("quote.sending") : t("track.downloadPdf")}
+                </button>
+              </>
             ) : result.quote.quotedCents !== undefined ? (
               <p className="border-t border-copper/15 pt-4 text-lg">{t("track.quotedAmount", { amount: formatEUR(result.quote.quotedCents, lang) })}</p>
             ) : result.quote.estimate ? (

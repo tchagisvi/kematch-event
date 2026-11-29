@@ -352,7 +352,7 @@ export const nl: Dictionary = {
   "footer.cookies": "Cookies",
   "footer.delivery": "Levering",
   "footer.allergens": "Allergenen",
-  "footer.mvp": "v0.8.0 — eindproject van de cursus ‘Building Digital Products with Generative AI’.",
+  "footer.mvp": "v0.9.0 — eindproject van de cursus ‘Building Digital Products with Generative AI’.",
   "footer.illustrations":
     "De productbeelden zijn illustraties, geen foto's van echte realisaties. Prijzen en informatie te valideren door KEMATCH EVENT.",
 
@@ -473,4 +473,6 @@ export const nl: Dictionary = {
   "est.disclaimer": "Automatische, indicatieve raming. KEMATCH EVENT stuurt u daarna een gedetailleerde, bevestigde offerte.",
   "est.finalTitle": "Uw gedetailleerde offerte",
   "est.finalTotal": "Totaal van de offerte (incl. btw)",
+  "track.downloadPdf": "Mijn offerte downloaden (pdf)",
+  "err.pdfNotReady": "Uw gedetailleerde offerte is nog niet beschikbaar: KEMATCH EVENT stuurt ze u binnenkort.",
 };
