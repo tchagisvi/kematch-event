@@ -7,7 +7,7 @@ KEMATCH EVENT (« Moments mémorables ensemble ») is a Belgian event caterer: m
 savory finger food, mocktails, signature drinks, artisan juices, wedding cakes and decoration.
 This repository is its website: catalogue + cart + checkout (no online payment yet), gourmet box
 and cake configurators, multi-step event quotes, order tracking and an admin dashboard.
-Current version: **v0.8.0**. Scope and user stories: `docs/user-stories.md`.
+Current version: **v0.9.0**. Scope and user stories: `docs/user-stories.md`.
 
 ## Stack
 - Next.js 16 (App Router, Cache Components) + React 19 + TypeScript strict, Tailwind CSS 4
