@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Montserrat, Playfair_Display } from "next/font/google";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { CartProvider } from "@/components/cart-provider";
 import { LangProvider } from "@/components/lang-provider";
 import "./globals.css";
 
@@ -19,9 +20,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="fr" className={`${playfair.variable} ${montserrat.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <LangProvider>
-          <Header />
-          <main className="flex-1">{children}</main>
-          <Footer />
+          <CartProvider>
+            <Header />
+            <main className="flex-1">{children}</main>
+            <Footer />
+          </CartProvider>
         </LangProvider>
       </body>
     </html>

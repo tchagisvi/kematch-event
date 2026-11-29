@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CATEGORIES, productsByCategory, type Category, type Product } from "@/lib/catalogue";
 import { formatEUR } from "@/lib/money";
+import { useCart } from "./cart-provider";
 import { useLang } from "./lang-provider";
 
 export function Catalogue() {
@@ -46,6 +47,8 @@ export function Catalogue() {
 
 function ProductCard({ product }: { product: Product }) {
   const { lang, t } = useLang();
+  const { lines, add } = useCart();
+  const inCart = lines.find((line) => line.productId === product.id);
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-copper/20 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
       <div
@@ -69,6 +72,13 @@ function ProductCard({ product }: { product: Product }) {
             <br />
             <span className="text-xs text-brown/60">{t("product.min", { n: product.minQty })}</span>
           </p>
+          <button
+            onClick={() => add(product)}
+            aria-label={`${t("product.add")} ${product.name[lang]}`}
+            className="rounded-full bg-terracotta px-4 py-2 text-sm font-medium text-white hover:bg-coral"
+          >
+            {inCart ? `${t("product.added")} (${inCart.qty})` : t("product.add")}
+          </button>
         </div>
       </div>
     </article>
