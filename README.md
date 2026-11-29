@@ -3,7 +3,7 @@
 # KEMATCH EVENT — « Moments mémorables ensemble »
 
 > Final project — *Building Digital Products with Generative AI* (EUNICE, Marcos Cobo, 2026)
-> **v0.9.0** · Next.js 16 · Docker Compose · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
+> **v0.10.0** · Next.js 16 · Docker Compose · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
 
 **Production:** https://kematch-event.vercel.app  ·  **Repository:** https://github.com/tchagisvi/kematch-event
 
@@ -37,7 +37,7 @@ All user stories and acceptance criteria: [`docs/user-stories.md`](docs/user-sto
 | **Events** (`/evenements`) | How it works in 4 steps; 4 packages (Essentielle, Élégance, Prestige, Royal Signature), each with its target events and guest range and a detailed list of what is included; **comparison table** (13 services × 4 packages); 10 services → pre-filled quote. The selected package is also explained inside the quote form. |
 | **Quote request** (`/devis`) | 4-step form (event → services → contact → summary), **stored in PostgreSQL**, reference `KME-XXXXXX`, then one click to send it on **WhatsApp** (pre-filled message) or by email via **Gmail, Outlook, the mail app or copy-to-clipboard** (a plain `mailto:` link does nothing on PCs without a configured mail app). Owner notified by email if Resend is configured. |
 | **Quote estimate & detailed quote** | While filling in the quote form, the customer sees a **live, itemised estimate in euros** (package × guests, each service, cake priced by servings / tiers / frosting / flowers / style, set-up, delivery, catalogue items; services already in a package shown as "included"), with a total, an indicative range and the 30 % deposit. The server recomputes and stores it. In the admin, the estimate pre-fills an **editable quote**: change any amount, add lines (labour, transport, equipment…), the total is recomputed by the server; "Save and send" makes the **detailed quote** visible to the customer on the tracking page. All demo prices live in `src/lib/estimate.ts`. |
-| **PDF quote (pro forma)** | Professional A4 PDF generated on the server with pdf-lib: KEMATCH EVENT logo in the header, as a watermark and in the footer; client and event boxes; itemised price table; total incl. VAT, 30 % deposit and balance; conditions, "approved" signature area, "ACCEPTÉ" stamp once accepted; automatic page breaks with header/footer and page numbers. The admin previews/downloads it (`GET /api/quotes/pdf?ref=…`, admin session) to attach it to an email or WhatsApp; the customer downloads it from the tracking page once the quote is sent (`POST /api/quotes/pdf` with reference + email). The logo is regenerated with `node scripts/make-pdf-logo.mjs`. |
+| **PDF quote (pro forma)** | Professional A4 PDF generated on the server with pdf-lib: KEMATCH EVENT logo in the header, as a watermark and in the footer; client and event boxes; itemised price table; total incl. VAT, 30 % deposit and balance; conditions, "approved" signature area, "ACCEPTÉ" stamp once accepted; automatic page breaks with header/footer and page numbers. The admin previews/downloads it (`GET /api/quotes/pdf?ref=…`, admin session) or **emails it to the customer as an attachment in one click** ("📧 Envoyer le devis PDF par e-mail", `POST /api/admin/quotes/email`, Resend; branded HTML email, reply-to the owner); the customer downloads it from the tracking page once the quote is sent (`POST /api/quotes/pdf` with reference + email). The logo is regenerated with `node scripts/make-pdf-logo.mjs`. |
 | **Cart & checkout** (`/panier`, `/commande`) | Products, variants and boxes; delivery zones (Brussels, Brabant, Wallonia, Flanders, free above a threshold) or pickup; Belgian postal code check; date ≥ preparation time; time slot; promo codes (`BIENVENUE10`, `MARIAGE2027`, `KEMATCH20`); minimum order 30 €. **Order stored** with status *pending*, reference `KMO-XXXXXX`. No online payment (on purpose). |
 | **Tracking** (`/suivi`) | Order (`KMO-`) or quote request (`KME-`) + email → status timeline (order: pending → confirmed → preparing → ready → delivered → completed; quote: received → under review → quote sent → accepted, with the quoted amount). |
 | **Admin** (`/admin`, ⚙️ button in the header and link in the footer) | Password-protected (show/hide password eye). **History of the last 6 months** (bar charts: revenue, orders, quote requests + monthly table), quote acceptance rate. Status changes are applied instantly on screen, confirmed by a toast and rolled back if the server refuses; "Refresh" shows the time of the last update. KPIs computed from real records (total sales, month revenue, orders, average basket, pending quotes), order status distribution, top products, upcoming events; change order/quote statuses, set the quoted amount, internal note, reply by email/WhatsApp. |
@@ -67,14 +67,14 @@ Playwright end-to-end tests.
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | WhatsApp buttons (e.g. `32470123456`). |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Contact email shown on the site. |
 | `NEXT_PUBLIC_FACEBOOK_URL`, `NEXT_PUBLIC_INSTAGRAM_URL`, `NEXT_PUBLIC_TIKTOK_URL` | Social icons in the footer and contact page (hidden when empty). |
-| `RESEND_API_KEY`, `NOTIFY_EMAIL` | Optional email notification to the owner. |
+| `RESEND_API_KEY`, `NOTIFY_EMAIL`, `EMAIL_FROM` | Emails via Resend: owner notifications and PDF quotes sent to customers. Without a verified domain, Resend only delivers to the Resend account's own address (testing); verify a domain in Resend and set `EMAIL_FROM=KEMATCH EVENT <devis@your-domain>` to email any customer. |
 
 ```bash
 npm ci
 npm run dev            # http://localhost:3000
 npm run lint
 npm run typecheck
-npm test               # 114 Vitest tests (unit + API integration)
+npm test               # 121 Vitest tests (unit + API integration)
 npm run build          # 162 product pages prerendered
 docker compose up --build   # website + PostgreSQL in Docker → http://localhost:3000
 ```
@@ -162,7 +162,7 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
 ```
 
 **What went well**
-- Business rules as pure functions in `src/lib/` → 114 tests, including API integration tests
+- Business rules as pure functions in `src/lib/` → 121 tests, including API integration tests
   with an in-memory store (no database needed to test).
 - Shared Zod schemas: the browser shows errors instantly, the server re-validates everything.
 - Tests caught 2 real bugs before deployment: a wrong error message when an order line was invalid,
@@ -184,7 +184,7 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
 
 ## 5. Status and next steps
 
-**Works (v0.9.0):** everything in section 2, 114 passing tests, lint + typecheck + build in CI,
+**Works (v0.10.0):** everything in section 2, 121 passing tests, lint + typecheck + build in CI,
 deployed on Vercel with Neon PostgreSQL, and runnable anywhere with `docker compose up --build`
 (website + PostgreSQL containers, verified end to end).
 
@@ -192,7 +192,7 @@ deployed on Vercel with Neon PostgreSQL, and runnable anywhere with `docker comp
 - No online payment: orders are *pending* until the owner confirms and sends payment details.
 - Prices, recipes and packages are **demo data to be validated** by KEMATCH; product visuals are
   illustrations (emoji cards), not photos; allergens not filled in yet; legal pages are templates.
-- Customer confirmation emails are not sent (Resend's test domain only sends to the owner).
+- Emailing PDF quotes to customers requires a domain verified in Resend; until then Resend only delivers to the account owner (the admin can still download the PDF and attach it).
 - Rate limiting is in memory per server instance (good enough for this scale, not for a big shop).
 - The admin area is French-only (it is used by the owner).
 
