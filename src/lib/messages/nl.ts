@@ -352,7 +352,7 @@ export const nl: Dictionary = {
   "footer.cookies": "Cookies",
   "footer.delivery": "Levering",
   "footer.allergens": "Allergenen",
-  "footer.mvp": "v0.2.0 — eindproject van de cursus ‘Building Digital Products with Generative AI’.",
+  "footer.mvp": "v0.3.0 — eindproject van de cursus ‘Building Digital Products with Generative AI’.",
   "footer.illustrations":
     "De productbeelden zijn illustraties, geen foto's van echte realisaties. Prijzen en informatie te valideren door KEMATCH EVENT.",
 
