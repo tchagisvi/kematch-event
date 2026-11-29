@@ -374,20 +374,52 @@ function OrderCard({ order: o, onStatus }: { order: OrderRecord; onStatus: (s: O
 
 function QuoteCard({ quote: q, onPatch }: { quote: QuoteRecord; onPatch: (b: Record<string, unknown>, text: string) => void }) {
   const [open, setOpen] = useState(false);
-  const [amount, setAmount] = useState(q.quotedCents !== undefined ? String(q.quotedCents / 100) : "");
   const [note, setNote] = useState(q.adminNote ?? "");
-  const [amountError, setAmountError] = useState("");
+  const [error, setError] = useState("");
+  // Editable detailed quote: the saved lines, otherwise the automatic estimate as a starting point.
+  const initialLines = (): EditLine[] =>
+    (q.quoteLines?.length
+      ? q.quoteLines
+      : (q.estimate?.lines ?? [])
+          .filter((l) => !l.included)
+          .map((l) => ({ label: l.labelKey ? t(l.labelKey, l.labelVars) : (l.label ?? ""), detail: l.detail, amountCents: l.amountCents }))
+    ).map((l) => ({ label: l.label, detail: l.detail ?? "", amount: (l.amountCents / 100).toFixed(2).replace(".", ",") }));
+  const [lines, setLines] = useState<EditLine[]>(initialLines);
 
-  const save = () => {
-    const trimmed = amount.trim().replace(/\s/g, "").replace(",", ".");
-    const cents = trimmed === "" ? null : Math.round(Number(trimmed) * 100);
-    if (cents !== null && (!Number.isFinite(cents) || cents < 0)) {
-      setAmountError("Montant invalide (ex. : 3500 ou 3500,50).");
+  const toCents = (s: string) => {
+    const v = s.trim().replace(/\s/g, "").replace(",", ".");
+    if (v === "") return 0;
+    const n = Math.round(Number(v) * 100);
+    return Number.isFinite(n) && n >= 0 ? n : NaN;
+  };
+  const totalCents = lines.reduce((s, l) => s + (toCents(l.amount) || 0), 0);
+  const setLine = (i: number, patch: Partial<EditLine>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+
+  const save = (sendToCustomer: boolean) => {
+    const payload = lines
+      .filter((l) => l.label.trim() !== "" || l.amount.trim() !== "")
+      .map((l) => ({ label: l.label.trim() || "Prestation", detail: l.detail.trim() || undefined, amountCents: toCents(l.amount) }));
+    if (payload.some((l) => Number.isNaN(l.amountCents))) {
+      setError("Un montant est invalide (ex. : 350 ou 350,50).");
       return;
     }
-    setAmountError("");
-    onPatch({ quotedCents: cents, adminNote: note }, `Devis ${q.reference} enregistré ✓`);
+    setError("");
+    onPatch(
+      { lines: payload, adminNote: note, ...(sendToCustomer ? { status: "quoted" } : {}) },
+      sendToCustomer ? `Devis ${q.reference} envoyé au client ✓` : `Devis ${q.reference} enregistré ✓`,
+    );
   };
+
+  const mailBody = [
+    `Bonjour ${q.contact.name},`,
+    "",
+    `Merci pour votre demande ${q.reference}. Voici notre devis détaillé :`,
+    ...lines.map((l) => `- ${l.label}${l.detail ? ` (${l.detail})` : ""} : ${formatEUR(toCents(l.amount) || 0)}`),
+    `Total : ${formatEUR(totalCents)} TVA comprise`,
+    note ? `\n${note}` : "",
+    "",
+    "KEMATCH EVENT — Moments mémorables ensemble",
+  ].join("\n");
 
   return (
     <article className="rounded-3xl border border-copper/20 bg-card p-5">
@@ -396,6 +428,8 @@ function QuoteCard({ quote: q, onPatch }: { quote: QuoteRecord; onPatch: (b: Rec
         <span>{t(`eventType.${q.eventType}`)} · {q.guests} invités</span>
         <span className="text-sm">le {q.eventDate} · {q.location}</span>
         <span className="text-sm">{t(`budget.${q.budget}`)}</span>
+        {q.estimate && q.estimate.totalCents > 0 && <span className="text-sm">Estimation : <strong>{formatEUR(q.estimate.totalCents)}</strong></span>}
+        {q.quotedCents !== undefined && <span className="text-sm">Devis : <strong className="text-terracotta">{formatEUR(q.quotedCents)}</strong></span>}
         <label className="flex items-center gap-2 text-sm">
           <span className="sr-only">Statut du devis {q.reference}</span>
           <select value={q.status} onChange={(e) => onPatch({ status: e.target.value }, `Devis ${q.reference} : ${QUOTE_LABELS[e.target.value as QuoteStatus]} ✓`)}
@@ -408,8 +442,9 @@ function QuoteCard({ quote: q, onPatch }: { quote: QuoteRecord; onPatch: (b: Rec
         </button>
       </div>
       {open && (
-        <div className="mt-4 grid gap-6 border-t border-copper/15 pt-4 text-sm md:grid-cols-2">
+        <div className="mt-4 grid gap-6 border-t border-copper/15 pt-4 text-sm lg:grid-cols-[1fr_1.4fr]">
           <div className="space-y-1">
+            <p className="font-semibold">Demande du client</p>
             <p>👤 {q.contact.name} · 📧 {q.contact.email} {q.contact.phone && `· 📞 ${q.contact.phone}`}</p>
             {q.packageId && <p>⭐ Formule : {t(`package.${q.packageId}`)}</p>}
             {q.services.length > 0 && <p>🧾 {q.services.map((s) => t(`service.${s}`)).join(" · ")}</p>}
@@ -421,33 +456,89 @@ function QuoteCard({ quote: q, onPatch }: { quote: QuoteRecord; onPatch: (b: Rec
                 {q.items.map((l, i) => <li key={i}>{l.label} × {l.qty} ({formatEUR(l.totalCents)})</li>)}
               </ul>
             )}
-            {q.estimatedCents > 0 && <p>Estimation catalogue : <strong>{formatEUR(q.estimatedCents)}</strong></p>}
             {q.message && <p className="italic">« {q.message} »</p>}
             <p className="text-xs text-brown/60">Reçu le {new Date(q.createdAt).toLocaleString("fr-BE")}</p>
+            {q.estimate && q.estimate.totalCents > 0 && (
+              <div className="mt-3 rounded-xl bg-peach/20 p-3">
+                <p className="font-semibold">Estimation automatique vue par le client</p>
+                <ul className="mt-1 space-y-0.5">
+                  {q.estimate.lines.map((l) => (
+                    <li key={l.id} className="flex justify-between gap-2">
+                      <span>{l.labelKey ? t(l.labelKey, l.labelVars) : l.label}{l.detail && <span className="text-xs text-brown/60"> — {l.detail}</span>}</span>
+                      <span className="tabular-nums">{l.included ? "inclus" : formatEUR(l.amountCents)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 font-semibold">Total estimé : {formatEUR(q.estimate.totalCents)}</p>
+              </div>
+            )}
           </div>
+
           <div className="space-y-3">
+            <p className="font-semibold">Devis détaillé à envoyer</p>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[460px]">
+                <thead>
+                  <tr className="text-left text-xs uppercase tracking-wider text-brown/60">
+                    <th scope="col" className="pb-1">Poste</th>
+                    <th scope="col" className="pb-1">Détail</th>
+                    <th scope="col" className="w-28 pb-1 text-right">Montant (€)</th>
+                    <th scope="col" className="w-8 pb-1"><span className="sr-only">Supprimer</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((l, i) => (
+                    <tr key={i}>
+                      <td className="py-1 pr-2"><input aria-label={`Poste ${i + 1}`} value={l.label} maxLength={120} onChange={(e) => setLine(i, { label: e.target.value })} className="w-full rounded-lg border border-copper/40 bg-card px-2 py-1" /></td>
+                      <td className="py-1 pr-2"><input aria-label={`Détail ${i + 1}`} value={l.detail} maxLength={200} onChange={(e) => setLine(i, { detail: e.target.value })} className="w-full rounded-lg border border-copper/40 bg-card px-2 py-1" /></td>
+                      <td className="py-1"><input aria-label={`Montant ${i + 1}`} inputMode="decimal" value={l.amount} onChange={(e) => setLine(i, { amount: e.target.value })} className="w-full rounded-lg border border-copper/40 bg-card px-2 py-1 text-right tabular-nums" /></td>
+                      <td className="py-1 pl-1 text-center"><button onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} aria-label={`Supprimer la ligne ${i + 1}`} className="text-terracotta">✕</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t-2 border-copper/30">
+                    <th scope="row" colSpan={2} className="pt-2 text-left">Total du devis (TVA comprise)</th>
+                    <td className="pt-2 text-right text-lg font-semibold tabular-nums text-terracotta">{formatEUR(totalCents)}</td>
+                    <td />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              {["Main d'œuvre", "Transport", "Location de matériel", "Remise commerciale (montant 0 ou négatif non accepté : réduisez une ligne)"].slice(0, 3).map((label) => (
+                <button key={label} onClick={() => setLines((ls) => [...ls, { label, detail: "", amount: "" }])} className="rounded-full border border-copper/40 px-3 py-1 hover:border-terracotta">+ {label}</button>
+              ))}
+              <button onClick={() => setLines((ls) => [...ls, { label: "", detail: "", amount: "" }])} className="rounded-full border border-copper/40 px-3 py-1 hover:border-terracotta">+ Ligne libre</button>
+              {q.estimate && (
+                <button onClick={() => setLines(initialLines)} className="rounded-full px-3 py-1 text-terracotta underline">Revenir à l&apos;estimation</button>
+              )}
+            </div>
             <label className="block">
-              Montant du devis (€)
-              <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 w-full rounded-lg border border-copper/40 bg-card px-3 py-2" />
-              {amountError && <span className="mt-1 block text-terracotta">{amountError}</span>}
-            </label>
-            <label className="block">
-              Note interne / message
+              Message au client / note
               <textarea rows={3} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} className="mt-1 w-full rounded-lg border border-copper/40 bg-card px-3 py-2" />
             </label>
-            <p className="text-xs text-brown/60">Astuce : passez le statut à « Devis envoyé » pour que le client voie le montant sur la page de suivi.</p>
+            {error && <p className="text-terracotta" role="alert">{error}</p>}
             <div className="flex flex-wrap gap-2">
-              <button onClick={save} className="rounded-full bg-terracotta px-4 py-2 text-white">Enregistrer</button>
-              <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(q.contact.email)}&su=${encodeURIComponent(`Votre devis KEMATCH EVENT ${q.reference}`)}&body=${encodeURIComponent(`Bonjour ${q.contact.name},\n\nMerci pour votre demande ${q.reference}.\n${q.quotedCents !== undefined ? `Notre proposition : ${formatEUR(q.quotedCents)}.\n` : ""}${note}\n\nKEMATCH EVENT — Moments mémorables ensemble`)}`}
-                target="_blank" rel="noopener noreferrer" className="rounded-full border border-terracotta px-4 py-2 text-terracotta">Répondre (Gmail)</a>
+              <button onClick={() => save(false)} className="rounded-full border border-terracotta px-4 py-2 text-terracotta">Enregistrer</button>
+              <button onClick={() => save(true)} className="rounded-full bg-terracotta px-4 py-2 text-white">Enregistrer et envoyer au client</button>
+              <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(q.contact.email)}&su=${encodeURIComponent(`Votre devis KEMATCH EVENT ${q.reference}`)}&body=${encodeURIComponent(mailBody)}`}
+                target="_blank" rel="noopener noreferrer" className="rounded-full border border-copper/40 px-4 py-2">Gmail</a>
               {q.contact.phone && (
-                <a href={whatsappUrl(q.contact.phone, `Bonjour ${q.contact.name}, KEMATCH EVENT au sujet de votre demande ${q.reference} : `)} target="_blank" rel="noopener noreferrer"
+                <a href={whatsappUrl(q.contact.phone, mailBody)} target="_blank" rel="noopener noreferrer"
                   className="rounded-full bg-[#25D366] px-4 py-2 text-white">WhatsApp</a>
               )}
             </div>
+            <p className="text-xs text-brown/60">« Enregistrer et envoyer » passe le statut à « Devis envoyé » : le client voit alors ce devis détaillé sur la page de suivi.</p>
           </div>
         </div>
       )}
     </article>
   );
+}
+
+interface EditLine {
+  label: string;
+  detail: string;
+  amount: string;
 }

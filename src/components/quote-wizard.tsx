@@ -5,7 +5,9 @@ import { useEffect, useState } from "react";
 import { clearDraft, readDraft, writeDraft, type QuoteDraft } from "@/lib/draft";
 import { formatEUR } from "@/lib/money";
 import { whatsappUrl } from "@/lib/notify";
-import { BUDGETS, EVENT_TYPES, MIN_DAYS_AHEAD, PACKAGES, SERVICES, makeQuoteSchema, type PackageId } from "@/lib/quote";
+import { BUDGETS, EVENT_TYPES, MIN_DAYS_AHEAD, PACKAGES, SERVICES, estimateFromQuote, makeQuoteSchema, type PackageId, type Service } from "@/lib/quote";
+import type { Estimate } from "@/lib/estimate";
+import { EstimateView } from "./estimate-view";
 import { isoDatePlusDays, toFieldErrors, type FieldErrors } from "@/lib/validation";
 import { useCart } from "./cart-provider";
 import { EmailOptions } from "./email-options";
@@ -45,8 +47,27 @@ export function QuoteWizard() {
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [sending, setSending] = useState(false);
-  const [success, setSuccess] = useState<{ reference: string; summary: string } | null>(null);
+  const [success, setSuccess] = useState<{ reference: string; summary: string; estimate?: Estimate } | null>(null);
   const [minDate, setMinDate] = useState<string>();
+
+  // Live, detailed estimate (same function as the server).
+  const estimate = estimateFromQuote({
+    guests: Number(form.guests) || 0,
+    packageId: (form.packageId || undefined) as PackageId | undefined,
+    services: form.services as Service[],
+    installation: form.installation,
+    cake: draft.cake
+      ? {
+          type: draft.cake.type,
+          servings: Number(draft.cake.servings) || 0,
+          tiers: Number(draft.cake.tiers) || 1,
+          frosting: draft.cake.frosting,
+          style: draft.cake.style,
+          flowers: Boolean(draft.cake.flowers),
+        }
+      : undefined,
+    catalogueCents: form.includeCart ? totalCents : 0,
+  });
 
   useEffect(() => {
     const d = readDraft();
@@ -106,7 +127,7 @@ export function QuoteWizard() {
       });
       const json = await res.json();
       if (res.ok) {
-        setSuccess({ reference: json.reference, summary: json.summary });
+        setSuccess({ reference: json.reference, summary: json.summary, estimate: json.estimate });
         clearDraft();
       } else {
         setErrors(json.errors ?? { form: "err.generic" });
@@ -140,6 +161,7 @@ export function QuoteWizard() {
           </a>
         </div>
         <EmailOptions subject={`KEMATCH EVENT — ${success.reference}`} body={success.summary} />
+        {success.estimate && <div className="mt-6 text-left"><EstimateView estimate={success.estimate} /></div>}
         <button onClick={() => { setSuccess(null); setForm(EMPTY); setStep(0); setDraft({}); }} className="mt-6 text-sm text-terracotta underline">
           {t("quote.newRequest")}
         </button>
@@ -257,6 +279,7 @@ export function QuoteWizard() {
               <textarea rows={4} className={field} value={form.message} maxLength={1000} onChange={(e) => set("message", e.target.value)} />
               {err("message")}
             </label>
+            <EstimateView estimate={estimate} />
           </>
         )}
 
@@ -280,12 +303,12 @@ export function QuoteWizard() {
               {form.packageId && <p>{t(`package.${form.packageId as (typeof PACKAGES)[number]}`)}</p>}
               {draft.cake && <p>🎂 {t(`cakeType.${draft.cake.type}`)} — {String(draft.cake.servings)} · {String(draft.cake.tiers)}</p>}
               {form.includeCart && lines.length > 0 && <p>{t("quote.estimate")} : {formatEUR(totalCents, lang)}</p>}
-              <p className="mt-1 text-brown/60">{t("quote.manualPricing")}</p>
             </div>
             <div>
               <p className="font-serif text-lg text-terracotta">{t("quote.recapContact")}</p>
               <p>{form.contact.name} · {form.contact.email} {form.contact.phone && `· ${form.contact.phone}`}</p>
             </div>
+            <EstimateView estimate={estimate} />
           </div>
         )}
 

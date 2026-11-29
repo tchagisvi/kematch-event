@@ -27,17 +27,15 @@ export function Header() {
     <header className="sticky top-0 z-30 border-b border-copper/20 bg-ivory/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2">
         <Link href="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
-          {/* Zoom on the "K" monogram of the official logo (the full logo is unreadable at this size). */}
-          <span className="block h-14 w-14 overflow-hidden rounded-full border border-copper/30 bg-card">
-            <Image
-              src="/logo/kematch-event-logo.webp"
-              alt="KEMATCH EVENT"
-              width={112}
-              height={112}
-              priority
-              className="h-full w-full origin-[50%_26%] scale-[2.2] object-cover"
-            />
-          </span>
+          {/* The complete official logo, on its ivory background (same as in the footer). */}
+          <Image
+            src="/logo/kematch-event-logo.webp"
+            alt="KEMATCH EVENT"
+            width={128}
+            height={128}
+            priority
+            className="h-16 w-16 shrink-0 rounded-full bg-[#FAF7F2] object-cover ring-1 ring-copper/30"
+          />
           <span className="hidden flex-col leading-none sm:flex">
             <span className="font-serif text-xl font-bold tracking-wide text-terracotta">KEMATCH EVENT</span>
             <span className="mt-1 text-[10px] uppercase tracking-[0.25em] text-brown/70">{t("hero.slogan")}</span>

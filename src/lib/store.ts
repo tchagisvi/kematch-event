@@ -3,6 +3,7 @@ import postgres from "postgres";
 import type { OrderRecord, OrderStatus } from "./order";
 import type { QuoteRecord, QuoteStatus } from "./quote";
 import type { ContactMessage, MessageStatus } from "./contact";
+import type { QuoteLine } from "./estimate";
 
 /**
  * Persistence layer. Uses Neon Postgres when DATABASE_URL is set (production on Vercel),
@@ -15,7 +16,7 @@ export interface Store {
   findQuote(reference: string): Promise<QuoteRecord | undefined>;
   updateQuote(
     reference: string,
-    patch: { status?: QuoteStatus; quotedCents?: number | null; adminNote?: string },
+    patch: { status?: QuoteStatus; quotedCents?: number | null; adminNote?: string; quoteLines?: QuoteLine[] },
   ): Promise<QuoteRecord | undefined>;
   saveOrder(order: OrderRecord): Promise<void>;
   listOrders(): Promise<OrderRecord[]>;
@@ -49,6 +50,7 @@ export function createMemoryStore(): Store {
       if (patch.status) quote.status = patch.status;
       if (patch.quotedCents !== undefined) quote.quotedCents = patch.quotedCents ?? undefined;
       if (patch.adminNote !== undefined) quote.adminNote = patch.adminNote;
+      if (patch.quoteLines !== undefined) quote.quoteLines = patch.quoteLines;
       return structuredClone(quote);
     },
     async saveOrder(order) {
@@ -180,6 +182,7 @@ function createPostgresStore(url: string): Store {
       if (patch.status) quote.status = patch.status;
       if (patch.quotedCents !== undefined) quote.quotedCents = patch.quotedCents ?? undefined;
       if (patch.adminNote !== undefined) quote.adminNote = patch.adminNote;
+      if (patch.quoteLines !== undefined) quote.quoteLines = patch.quoteLines;
       await sql`UPDATE quotes SET status = ${quote.status}, data = ${quote}::jsonb WHERE reference = ${reference}`;
       return quote;
     },

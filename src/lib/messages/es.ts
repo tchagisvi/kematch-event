@@ -352,7 +352,7 @@ export const es: Dictionary = {
   "footer.cookies": "Cookies",
   "footer.delivery": "Entrega",
   "footer.allergens": "Alérgenos",
-  "footer.mvp": "v0.7.0 — proyecto de fin de curso “Building Digital Products with Generative AI”.",
+  "footer.mvp": "v0.8.0 — proyecto de fin de curso “Building Digital Products with Generative AI”.",
   "footer.illustrations":
     "Las imágenes de los productos son ilustraciones, no fotos de trabajos reales. Precios e información pendientes de validación por KEMATCH EVENT.",
 
@@ -459,4 +459,18 @@ export const es: Dictionary = {
   "err.consent": "Marque esta casilla para que podamos responderle.",
   "social.show": "Mostrar nuestras redes sociales",
   "social.hide": "Ocultar nuestras redes sociales",
+  "est.title": "Estimación de su presupuesto",
+  "est.empty": "Indique el número de invitados y elija una fórmula o servicios para ver la estimación en euros.",
+  "est.cake": "Tarta",
+  "est.cakeExtra": "Pisos adicionales de la tarta",
+  "est.catalogue": "Artículos de su selección",
+  "est.installation": "Montaje en el lugar",
+  "est.logistics": "Entrega y logística",
+  "est.included": "Incluido en la fórmula",
+  "est.total": "Total estimado (IVA incluido)",
+  "est.range": "Rango orientativo: {low} – {high}",
+  "est.deposit": "Anticipo al reservar ({p} %): {amount}",
+  "est.disclaimer": "Estimación automática orientativa. KEMATCH EVENT le enviará después un presupuesto detallado y confirmado.",
+  "est.finalTitle": "Su presupuesto detallado",
+  "est.finalTotal": "Total del presupuesto (IVA incluido)",
 };
