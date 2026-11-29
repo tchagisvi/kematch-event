@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { formatEUR } from "@/lib/money";
 import { whatsappUrl } from "@/lib/notify";
 import { ORDER_STATUSES, type OrderRecord, type OrderStatus } from "@/lib/order";
 import { QUOTE_STATUSES, type QuoteRecord, type QuoteStatus } from "@/lib/quote";
 import type { DashboardStats } from "@/lib/stats";
 import { translate } from "@/lib/i18n";
+import { BarChart, HistoryTable } from "./admin-charts";
 import { PasswordInput } from "./password-input";
 
 // Admin area: French only (used by the owner).
@@ -28,21 +29,46 @@ interface Data {
   storage: "postgres" | "memory";
 }
 
+type Notice = { kind: "ok" | "error"; text: string } | null;
+
+const time = (d: Date) => d.toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
 export function AdminDashboard() {
   const [session, setSession] = useState<{ authenticated: boolean; configured: boolean } | null>(null);
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [data, setData] = useState<Data | null>(null);
   const [tab, setTab] = useState<"overview" | "orders" | "quotes">("overview");
+  const [loading, setLoading] = useState(false);
+  const [lastLoaded, setLastLoaded] = useState<Date | null>(null);
+  const [notice, setNotice] = useState<Notice>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const load = useCallback(async () => {
-    const res = await fetch("/api/admin/data", { cache: "no-store" });
-    if (res.status === 401) {
-      setSession((s) => (s ? { ...s, authenticated: false } : s));
-      return;
-    }
-    setData(await res.json());
+  const notify = useCallback((n: Notice) => {
+    setNotice(n);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(null), 4000);
   }, []);
+
+  const load = useCallback(async (manual = false) => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/admin/data?t=${Date.now()}`, { cache: "no-store" });
+      if (res.status === 401) {
+        setSession((s) => (s ? { ...s, authenticated: false } : s));
+        setLoginError("Session expirée : reconnectez-vous.");
+        return;
+      }
+      if (!res.ok) throw new Error(String(res.status));
+      setData(await res.json());
+      setLastLoaded(new Date());
+      if (manual) notify({ kind: "ok", text: "Données actualisées ✓" });
+    } catch {
+      notify({ kind: "error", text: "Impossible de charger les données. Vérifiez votre connexion." });
+    } finally {
+      setLoading(false);
+    }
+  }, [notify]);
 
   useEffect(() => {
     fetch("/api/admin/session", { cache: "no-store" })
@@ -76,9 +102,43 @@ export function AdminDashboard() {
     setData(null);
   };
 
-  const patch = async (body: Record<string, unknown>) => {
-    await fetch("/api/admin/data", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    load();
+  /** Optimistic update: the screen changes at once, then the server confirms (or we roll back). */
+  const patch = async (body: { type: "order" | "quote"; reference: string } & Record<string, unknown>, successText: string) => {
+    const previous = data;
+    if (data) {
+      setData({
+        ...data,
+        orders: body.type === "order" ? data.orders.map((o) => (o.reference === body.reference ? { ...o, status: body.status as OrderStatus } : o)) : data.orders,
+        quotes:
+          body.type === "quote"
+            ? data.quotes.map((q) =>
+                q.reference === body.reference
+                  ? {
+                      ...q,
+                      ...(body.status ? { status: body.status as QuoteStatus } : {}),
+                      ...(body.quotedCents !== undefined ? { quotedCents: (body.quotedCents as number | null) ?? undefined } : {}),
+                      ...(body.adminNote !== undefined ? { adminNote: body.adminNote as string } : {}),
+                    }
+                  : q,
+              )
+            : data.quotes,
+      });
+    }
+    try {
+      const res = await fetch("/api/admin/data", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (res.status === 401) {
+        setData(previous);
+        setSession((s) => (s ? { ...s, authenticated: false } : s));
+        setLoginError("Session expirée : reconnectez-vous puis recommencez.");
+        return;
+      }
+      if (!res.ok) throw new Error(String(res.status));
+      notify({ kind: "ok", text: successText });
+      await load(); // refresh KPIs and charts from the database
+    } catch {
+      setData(previous);
+      notify({ kind: "error", text: "La modification n'a pas été enregistrée. Réessayez." });
+    }
   };
 
   if (!session) return <p className="p-10 text-center">Chargement…</p>;
@@ -115,15 +175,24 @@ export function AdminDashboard() {
           <h1 className="font-serif text-4xl text-terracotta">Tableau de bord</h1>
           <p className="text-sm text-brown/60">
             Stockage : {data.storage === "postgres" ? "PostgreSQL (Neon)" : "mémoire (développement — données perdues au redémarrage)"}
+            {lastLoaded && <> · Dernière actualisation : {time(lastLoaded)}</>}
           </p>
         </div>
         <div className="flex gap-2">
-          <button onClick={load} className="rounded-full border border-copper/40 px-4 py-2 text-sm">↻ Actualiser</button>
+          <button onClick={() => load(true)} disabled={loading} className="rounded-full border border-copper/40 px-4 py-2 text-sm disabled:opacity-60">
+            <span className={loading ? "inline-block animate-spin" : "inline-block"} aria-hidden="true">↻</span> {loading ? "Actualisation…" : "Actualiser"}
+          </button>
           <button onClick={logout} className="rounded-full border border-terracotta px-4 py-2 text-sm text-terracotta">Se déconnecter</button>
         </div>
       </div>
 
-      <div role="tablist" className="mt-6 flex gap-2">
+      {notice && (
+        <p role="status" className={`fixed bottom-6 right-6 z-50 rounded-2xl px-5 py-3 text-sm font-medium shadow-xl ${notice.kind === "ok" ? "bg-green-700 text-white" : "bg-terracotta text-white"}`}>
+          {notice.text}
+        </p>
+      )}
+
+      <div role="tablist" className="mt-6 flex flex-wrap gap-2">
         {([["overview", "Vue d'ensemble"], ["orders", `Commandes (${data.orders.length})`], ["quotes", `Devis (${data.quotes.length})`]] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
             className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-terracotta bg-terracotta text-white" : "border-copper/40 bg-card"}`}>
@@ -134,13 +203,14 @@ export function AdminDashboard() {
 
       {tab === "overview" && (
         <div className="mt-8 space-y-8">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             {[
               ["Ventes totales", formatEUR(stats.totalSalesCents)],
               ["Chiffre du mois", formatEUR(stats.monthRevenueCents)],
               ["Commandes", String(stats.orderCount)],
               ["Panier moyen", formatEUR(stats.averageOrderCents)],
               ["Devis à traiter", `${stats.pendingQuotes} / ${stats.quoteCount}`],
+              ["Devis acceptés", stats.conversionPercent === null ? "—" : `${stats.conversionPercent} %`],
             ].map(([label, value]) => (
               <div key={label} className="rounded-3xl border border-copper/20 bg-card p-5">
                 <p className="text-xs uppercase tracking-widest text-copper">{label}</p>
@@ -148,6 +218,18 @@ export function AdminDashboard() {
               </div>
             ))}
           </div>
+
+          <div>
+            <h2 className="font-serif text-2xl">Historique des 6 derniers mois</h2>
+            <p className="text-sm text-brown/60">Calculé à partir des commandes et devis enregistrés (commandes annulées exclues).</p>
+            <div className="mt-4 grid gap-6 lg:grid-cols-3">
+              <BarChart title="Chiffre d'affaires" data={stats.history} value={(m) => m.revenueCents} format={(v) => formatEUR(v)} />
+              <BarChart title="Commandes" data={stats.history} value={(m) => m.orders} />
+              <BarChart title="Demandes de devis" data={stats.history} value={(m) => m.quotes} />
+            </div>
+            <div className="mt-6"><HistoryTable data={stats.history} /></div>
+          </div>
+
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="rounded-3xl border border-copper/20 bg-card p-5">
               <p className="font-serif text-xl">Statut des commandes</p>
@@ -184,33 +266,7 @@ export function AdminDashboard() {
         <div className="mt-8 space-y-4">
           {data.orders.length === 0 && <p className="text-brown/60">Aucune commande.</p>}
           {data.orders.map((o) => (
-            <details key={o.reference} className="rounded-3xl border border-copper/20 bg-card p-5">
-              <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3">
-                <span className="font-semibold">{o.reference}</span>
-                <span>{o.customer.name}</span>
-                <span className="text-sm">{o.zone === "pickup" ? "Retrait" : "Livraison"} le {o.date}</span>
-                <span className="font-semibold text-terracotta">{formatEUR(o.totals.totalCents)}</span>
-                <select value={o.status} onClick={(e) => e.stopPropagation()} onChange={(e) => patch({ type: "order", reference: o.reference, status: e.target.value as OrderStatus })}
-                  className="rounded-lg border border-copper/40 px-2 py-1 text-sm">
-                  {ORDER_STATUSES.map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
-                </select>
-              </summary>
-              <div className="mt-4 grid gap-4 text-sm md:grid-cols-2">
-                <div>
-                  <p>📧 {o.customer.email} · 📞 {o.customer.phone}</p>
-                  {o.zone !== "pickup" && <p>📍 {o.address.street}, {o.address.postalCode} {o.address.city}</p>}
-                  <p>🕒 {t(`slot.${o.slot}`)} · créée le {new Date(o.createdAt).toLocaleString("fr-BE")}</p>
-                  {o.notes && <p className="mt-2 italic">« {o.notes} »</p>}
-                  <a href={whatsappUrl(o.customer.phone, `Bonjour ${o.customer.name}, KEMATCH EVENT au sujet de votre commande ${o.reference} : `)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-terracotta underline">Répondre sur WhatsApp</a>
-                </div>
-                <ul className="space-y-1">
-                  {o.lines.map((l, i) => <li key={i} className="flex justify-between gap-2"><span>{l.label} × {l.qty}{l.detail && <span className="block text-xs text-brown/60">{l.detail}</span>}</span><span>{formatEUR(l.totalCents)}</span></li>)}
-                  {o.totals.discountCents > 0 && <li className="flex justify-between text-terracotta"><span>Remise {o.promoCode}</span><span>−{formatEUR(o.totals.discountCents)}</span></li>}
-                  <li className="flex justify-between"><span>Livraison</span><span>{formatEUR(o.totals.deliveryCents)}</span></li>
-                  <li className="flex justify-between font-semibold"><span>Total</span><span>{formatEUR(o.totals.totalCents)}</span></li>
-                </ul>
-              </div>
-            </details>
+            <OrderCard key={o.reference} order={o} onStatus={(status) => patch({ type: "order", reference: o.reference, status }, `Commande ${o.reference} : ${t(`status.${status}`)} ✓`)} />
           ))}
         </div>
       )}
@@ -218,69 +274,131 @@ export function AdminDashboard() {
       {tab === "quotes" && (
         <div className="mt-8 space-y-4">
           {data.quotes.length === 0 && <p className="text-brown/60">Aucune demande de devis.</p>}
-          {data.quotes.map((q) => <QuoteCard key={q.reference} quote={q} onPatch={patch} />)}
+          {data.quotes.map((q) => (
+            <QuoteCard key={`${q.reference}:${q.quotedCents ?? ""}:${q.adminNote ?? ""}`} quote={q} onPatch={(body, text) => patch({ type: "quote", reference: q.reference, ...body }, text)} />
+          ))}
         </div>
       )}
     </section>
   );
 }
 
-function QuoteCard({ quote: q, onPatch }: { quote: QuoteRecord; onPatch: (b: Record<string, unknown>) => void }) {
+function OrderCard({ order: o, onStatus }: { order: OrderRecord; onStatus: (s: OrderStatus) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <article className="rounded-3xl border border-copper/20 bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="font-semibold">{o.reference}</span>
+        <span>{o.customer.name}</span>
+        <span className="text-sm">{o.zone === "pickup" ? "Retrait" : "Livraison"} le {o.date}</span>
+        <span className="font-semibold text-terracotta">{formatEUR(o.totals.totalCents)}</span>
+        <label className="flex items-center gap-2 text-sm">
+          <span className="sr-only">Statut de la commande {o.reference}</span>
+          <select value={o.status} onChange={(e) => onStatus(e.target.value as OrderStatus)} className="rounded-lg border border-copper/40 bg-card px-2 py-1 text-sm">
+            {ORDER_STATUSES.map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
+          </select>
+        </label>
+        <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="text-sm text-terracotta underline">
+          {open ? "Masquer" : "Détails"}
+        </button>
+      </div>
+      {open && (
+        <div className="mt-4 grid gap-4 border-t border-copper/15 pt-4 text-sm md:grid-cols-2">
+          <div>
+            <p>📧 {o.customer.email} · 📞 {o.customer.phone}</p>
+            {o.zone !== "pickup" && <p>📍 {o.address.street}, {o.address.postalCode} {o.address.city}</p>}
+            <p>🕒 {t(`slot.${o.slot}`)} · créée le {new Date(o.createdAt).toLocaleString("fr-BE")}</p>
+            {o.notes && <p className="mt-2 italic">« {o.notes} »</p>}
+            <a href={whatsappUrl(o.customer.phone, `Bonjour ${o.customer.name}, KEMATCH EVENT au sujet de votre commande ${o.reference} : `)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-terracotta underline">Répondre sur WhatsApp</a>
+          </div>
+          <ul className="space-y-1">
+            {o.lines.map((l, i) => <li key={i} className="flex justify-between gap-2"><span>{l.label} × {l.qty}{l.detail && <span className="block text-xs text-brown/60">{l.detail}</span>}</span><span>{formatEUR(l.totalCents)}</span></li>)}
+            {o.totals.discountCents > 0 && <li className="flex justify-between text-terracotta"><span>Remise {o.promoCode}</span><span>−{formatEUR(o.totals.discountCents)}</span></li>}
+            <li className="flex justify-between"><span>Livraison</span><span>{formatEUR(o.totals.deliveryCents)}</span></li>
+            <li className="flex justify-between font-semibold"><span>Total</span><span>{formatEUR(o.totals.totalCents)}</span></li>
+          </ul>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function QuoteCard({ quote: q, onPatch }: { quote: QuoteRecord; onPatch: (b: Record<string, unknown>, text: string) => void }) {
+  const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(q.quotedCents !== undefined ? String(q.quotedCents / 100) : "");
   const [note, setNote] = useState(q.adminNote ?? "");
+  const [amountError, setAmountError] = useState("");
+
   const save = () => {
-    const cents = amount.trim() === "" ? null : Math.round(Number(amount.replace(",", ".")) * 100);
-    onPatch({ type: "quote", reference: q.reference, quotedCents: Number.isFinite(cents as number) || cents === null ? cents : undefined, adminNote: note });
+    const trimmed = amount.trim().replace(/\s/g, "").replace(",", ".");
+    const cents = trimmed === "" ? null : Math.round(Number(trimmed) * 100);
+    if (cents !== null && (!Number.isFinite(cents) || cents < 0)) {
+      setAmountError("Montant invalide (ex. : 3500 ou 3500,50).");
+      return;
+    }
+    setAmountError("");
+    onPatch({ quotedCents: cents, adminNote: note }, `Devis ${q.reference} enregistré ✓`);
   };
+
   return (
-    <details className="rounded-3xl border border-copper/20 bg-card p-5">
-      <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3">
+    <article className="rounded-3xl border border-copper/20 bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="font-semibold">{q.reference}</span>
         <span>{t(`eventType.${q.eventType}`)} · {q.guests} invités</span>
         <span className="text-sm">le {q.eventDate} · {q.location}</span>
         <span className="text-sm">{t(`budget.${q.budget}`)}</span>
-        <select value={q.status} onClick={(e) => e.stopPropagation()} onChange={(e) => onPatch({ type: "quote", reference: q.reference, status: e.target.value })}
-          className="rounded-lg border border-copper/40 px-2 py-1 text-sm">
-          {QUOTE_STATUSES.map((s) => <option key={s} value={s}>{QUOTE_LABELS[s]}</option>)}
-        </select>
-      </summary>
-      <div className="mt-4 grid gap-6 text-sm md:grid-cols-2">
-        <div className="space-y-1">
-          <p>👤 {q.contact.name} · 📧 {q.contact.email} {q.contact.phone && `· 📞 ${q.contact.phone}`}</p>
-          {q.packageId && <p>⭐ Formule : {t(`package.${q.packageId}`)}</p>}
-          {q.services.length > 0 && <p>🧾 {q.services.map((s) => t(`service.${s}`)).join(" · ")}</p>}
-          {(q.theme || q.colors) && <p>🎨 {q.theme} {q.colors && `— ${q.colors}`}</p>}
-          {q.installation && <p>🛠️ Installation sur place demandée</p>}
-          {q.cake && <p>🎂 {t(`cakeType.${q.cake.type}`)} · {q.cake.servings} parts · {q.cake.tiers} étage(s) · {q.cake.flavors.map((f) => t(`flavor.${f}`)).join("/")} · {t(`frosting.${q.cake.frosting}`)} · {t(`style.${q.cake.style}`)}{q.cake.inscription && ` · « ${q.cake.inscription} »`}</p>}
-          {q.items.length > 0 && (
-            <ul className="mt-2 list-inside list-disc">
-              {q.items.map((l, i) => <li key={i}>{l.label} × {l.qty} ({formatEUR(l.totalCents)})</li>)}
-            </ul>
-          )}
-          {q.estimatedCents > 0 && <p>Estimation catalogue : <strong>{formatEUR(q.estimatedCents)}</strong></p>}
-          {q.message && <p className="italic">« {q.message} »</p>}
-          <p className="text-xs text-brown/60">Reçu le {new Date(q.createdAt).toLocaleString("fr-BE")}</p>
-        </div>
-        <div className="space-y-3">
-          <label className="block">
-            Montant du devis (€)
-            <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 w-full rounded-lg border border-copper/40 px-3 py-2" />
-          </label>
-          <label className="block">
-            Note interne / message
-            <textarea rows={3} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} className="mt-1 w-full rounded-lg border border-copper/40 px-3 py-2" />
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={save} className="rounded-full bg-terracotta px-4 py-2 text-white">Enregistrer</button>
-            <a href={`mailto:${q.contact.email}?subject=${encodeURIComponent(`Votre devis KEMATCH EVENT ${q.reference}`)}&body=${encodeURIComponent(`Bonjour ${q.contact.name},\n\nMerci pour votre demande ${q.reference}.\n${q.quotedCents !== undefined ? `Notre proposition : ${formatEUR(q.quotedCents)}.\n` : ""}${note}\n\nKEMATCH EVENT — Moments mémorables ensemble`)}`}
-              className="rounded-full border border-terracotta px-4 py-2 text-terracotta">Répondre par e-mail</a>
-            {q.contact.phone && (
-              <a href={whatsappUrl(q.contact.phone, `Bonjour ${q.contact.name}, KEMATCH EVENT au sujet de votre demande ${q.reference} : `)} target="_blank" rel="noopener noreferrer"
-                className="rounded-full bg-[#25D366] px-4 py-2 text-white">WhatsApp</a>
+        <label className="flex items-center gap-2 text-sm">
+          <span className="sr-only">Statut du devis {q.reference}</span>
+          <select value={q.status} onChange={(e) => onPatch({ status: e.target.value }, `Devis ${q.reference} : ${QUOTE_LABELS[e.target.value as QuoteStatus]} ✓`)}
+            className="rounded-lg border border-copper/40 bg-card px-2 py-1 text-sm">
+            {QUOTE_STATUSES.map((s) => <option key={s} value={s}>{QUOTE_LABELS[s]}</option>)}
+          </select>
+        </label>
+        <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="text-sm text-terracotta underline">
+          {open ? "Masquer" : "Détails"}
+        </button>
+      </div>
+      {open && (
+        <div className="mt-4 grid gap-6 border-t border-copper/15 pt-4 text-sm md:grid-cols-2">
+          <div className="space-y-1">
+            <p>👤 {q.contact.name} · 📧 {q.contact.email} {q.contact.phone && `· 📞 ${q.contact.phone}`}</p>
+            {q.packageId && <p>⭐ Formule : {t(`package.${q.packageId}`)}</p>}
+            {q.services.length > 0 && <p>🧾 {q.services.map((s) => t(`service.${s}`)).join(" · ")}</p>}
+            {(q.theme || q.colors) && <p>🎨 {q.theme} {q.colors && `— ${q.colors}`}</p>}
+            {q.installation && <p>🛠️ Installation sur place demandée</p>}
+            {q.cake && <p>🎂 {t(`cakeType.${q.cake.type}`)} · {q.cake.servings} parts · {q.cake.tiers} étage(s) · {q.cake.flavors.map((f) => t(`flavor.${f}`)).join("/")} · {t(`frosting.${q.cake.frosting}`)} · {t(`style.${q.cake.style}`)}{q.cake.inscription && ` · « ${q.cake.inscription} »`}</p>}
+            {q.items.length > 0 && (
+              <ul className="mt-2 list-inside list-disc">
+                {q.items.map((l, i) => <li key={i}>{l.label} × {l.qty} ({formatEUR(l.totalCents)})</li>)}
+              </ul>
             )}
+            {q.estimatedCents > 0 && <p>Estimation catalogue : <strong>{formatEUR(q.estimatedCents)}</strong></p>}
+            {q.message && <p className="italic">« {q.message} »</p>}
+            <p className="text-xs text-brown/60">Reçu le {new Date(q.createdAt).toLocaleString("fr-BE")}</p>
+          </div>
+          <div className="space-y-3">
+            <label className="block">
+              Montant du devis (€)
+              <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 w-full rounded-lg border border-copper/40 bg-card px-3 py-2" />
+              {amountError && <span className="mt-1 block text-terracotta">{amountError}</span>}
+            </label>
+            <label className="block">
+              Note interne / message
+              <textarea rows={3} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} className="mt-1 w-full rounded-lg border border-copper/40 bg-card px-3 py-2" />
+            </label>
+            <p className="text-xs text-brown/60">Astuce : passez le statut à « Devis envoyé » pour que le client voie le montant sur la page de suivi.</p>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={save} className="rounded-full bg-terracotta px-4 py-2 text-white">Enregistrer</button>
+              <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(q.contact.email)}&su=${encodeURIComponent(`Votre devis KEMATCH EVENT ${q.reference}`)}&body=${encodeURIComponent(`Bonjour ${q.contact.name},\n\nMerci pour votre demande ${q.reference}.\n${q.quotedCents !== undefined ? `Notre proposition : ${formatEUR(q.quotedCents)}.\n` : ""}${note}\n\nKEMATCH EVENT — Moments mémorables ensemble`)}`}
+                target="_blank" rel="noopener noreferrer" className="rounded-full border border-terracotta px-4 py-2 text-terracotta">Répondre (Gmail)</a>
+              {q.contact.phone && (
+                <a href={whatsappUrl(q.contact.phone, `Bonjour ${q.contact.name}, KEMATCH EVENT au sujet de votre demande ${q.reference} : `)} target="_blank" rel="noopener noreferrer"
+                  className="rounded-full bg-[#25D366] px-4 py-2 text-white">WhatsApp</a>
+              )}
+            </div>
           </div>
         </div>
-      </div>
-    </details>
+      )}
+    </article>
   );
 }
