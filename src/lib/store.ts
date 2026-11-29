@@ -146,7 +146,8 @@ const globalStore = globalThis as unknown as { __kematchStore?: Store };
 
 export function getStore(): Store {
   if (!globalStore.__kematchStore) {
-    const url = process.env.DATABASE_URL;
+    // DATABASE_URL first; STORAGE_URL / POSTGRES_URL are the names Vercel's Neon integration may create.
+    const url = process.env.DATABASE_URL || process.env.STORAGE_URL || process.env.POSTGRES_URL;
     globalStore.__kematchStore = url ? createPostgresStore(url) : createMemoryStore();
   }
   return globalStore.__kematchStore;
