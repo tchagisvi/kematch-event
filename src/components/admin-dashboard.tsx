@@ -6,6 +6,7 @@ import { whatsappUrl } from "@/lib/notify";
 import { ORDER_STATUSES, type OrderRecord, type OrderStatus } from "@/lib/order";
 import { QUOTE_STATUSES, type QuoteRecord, type QuoteStatus } from "@/lib/quote";
 import type { DashboardStats } from "@/lib/stats";
+import { MESSAGE_STATUSES, type ContactMessage, type MessageStatus } from "@/lib/contact";
 import { translate } from "@/lib/i18n";
 import { BarChart, HistoryTable } from "./admin-charts";
 import { PasswordInput } from "./password-input";
@@ -25,6 +26,7 @@ const QUOTE_LABELS: Record<QuoteStatus, string> = {
 interface Data {
   orders: OrderRecord[];
   quotes: QuoteRecord[];
+  messages: ContactMessage[];
   stats: DashboardStats;
   storage: "postgres" | "memory";
 }
@@ -38,7 +40,7 @@ export function AdminDashboard() {
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [data, setData] = useState<Data | null>(null);
-  const [tab, setTab] = useState<"overview" | "orders" | "quotes">("overview");
+  const [tab, setTab] = useState<"overview" | "orders" | "quotes" | "messages">("overview");
   const [loading, setLoading] = useState(false);
   const [lastLoaded, setLastLoaded] = useState<Date | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
@@ -103,7 +105,7 @@ export function AdminDashboard() {
   };
 
   /** Optimistic update: the screen changes at once, then the server confirms (or we roll back). */
-  const patch = async (body: { type: "order" | "quote"; reference: string } & Record<string, unknown>, successText: string) => {
+  const patch = async (body: { type: "order" | "quote" | "message"; reference: string } & Record<string, unknown>, successText: string) => {
     const previous = data;
     if (data) {
       setData({
@@ -122,6 +124,10 @@ export function AdminDashboard() {
                   : q,
               )
             : data.quotes,
+        messages:
+          body.type === "message"
+            ? data.messages.map((m) => (m.reference === body.reference ? { ...m, status: body.status as MessageStatus } : m))
+            : data.messages,
       });
     }
     try {
@@ -193,7 +199,7 @@ export function AdminDashboard() {
       )}
 
       <div role="tablist" className="mt-6 flex flex-wrap gap-2">
-        {([["overview", "Vue d'ensemble"], ["orders", `Commandes (${data.orders.length})`], ["quotes", `Devis (${data.quotes.length})`]] as const).map(([id, label]) => (
+        {([["overview", "Vue d'ensemble"], ["orders", `Commandes (${data.orders.length})`], ["quotes", `Devis (${data.quotes.length})`], ["messages", `Messages (${data.messages.filter((m) => m.status === "new").length} nouveaux)`]] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
             className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-terracotta bg-terracotta text-white" : "border-copper/40 bg-card"}`}>
             {label}
@@ -211,6 +217,7 @@ export function AdminDashboard() {
               ["Panier moyen", formatEUR(stats.averageOrderCents)],
               ["Devis à traiter", `${stats.pendingQuotes} / ${stats.quoteCount}`],
               ["Devis acceptés", stats.conversionPercent === null ? "—" : `${stats.conversionPercent} %`],
+              ["Messages non traités", String(data.messages.filter((m) => m.status === "new").length)],
             ].map(([label, value]) => (
               <div key={label} className="rounded-3xl border border-copper/20 bg-card p-5">
                 <p className="text-xs uppercase tracking-widest text-copper">{label}</p>
@@ -271,6 +278,15 @@ export function AdminDashboard() {
         </div>
       )}
 
+      {tab === "messages" && (
+        <div className="mt-8 space-y-4">
+          {data.messages.length === 0 && <p className="text-brown/60">Aucun message.</p>}
+          {data.messages.map((m) => (
+            <MessageCard key={m.reference} message={m} onStatus={(status) => patch({ type: "message", reference: m.reference, status }, `Message ${m.reference} : ${MESSAGE_LABELS[status]} ✓`)} />
+          ))}
+        </div>
+      )}
+
       {tab === "quotes" && (
         <div className="mt-8 space-y-4">
           {data.quotes.length === 0 && <p className="text-brown/60">Aucune demande de devis.</p>}
@@ -280,6 +296,39 @@ export function AdminDashboard() {
         </div>
       )}
     </section>
+  );
+}
+
+const MESSAGE_LABELS: Record<MessageStatus, string> = { new: "Nouveau", answered: "Répondu", archived: "Archivé" };
+
+function MessageCard({ message: m, onStatus }: { message: ContactMessage; onStatus: (s: MessageStatus) => void }) {
+  return (
+    <article className={`rounded-3xl border bg-card p-5 ${m.status === "new" ? "border-coral" : "border-copper/20"}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="font-semibold">{m.status === "new" && <span className="mr-2 inline-block h-2 w-2 rounded-full bg-coral" aria-hidden="true" />}{m.reference}</span>
+        <span>{m.name}</span>
+        <span className="rounded-full bg-peach/30 px-3 py-0.5 text-xs">{t(`subject.${m.subject}`)}</span>
+        <span className="text-xs text-brown/60">{new Date(m.createdAt).toLocaleString("fr-BE")}</span>
+        <label className="text-sm">
+          <span className="sr-only">Statut du message {m.reference}</span>
+          <select value={m.status} onChange={(e) => onStatus(e.target.value as MessageStatus)} className="rounded-lg border border-copper/40 bg-card px-2 py-1 text-sm">
+            {MESSAGE_STATUSES.map((s) => <option key={s} value={s}>{MESSAGE_LABELS[s]}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="mt-4 whitespace-pre-line border-t border-copper/15 pt-4 text-sm">{m.message}</p>
+      <p className="mt-3 text-xs text-brown/60">📧 {m.email}{m.phone && ` · 📞 ${m.phone}`}{m.orderReference && ` · Réf. ${m.orderReference}`}</p>
+      <div className="mt-3 flex flex-wrap gap-2 text-sm">
+        <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(m.email)}&su=${encodeURIComponent(`Re: votre message à KEMATCH EVENT (${m.reference})`)}&body=${encodeURIComponent(`Bonjour ${m.name},\n\nMerci pour votre message.\n\n\nKEMATCH EVENT — Moments mémorables ensemble`)}`}
+          target="_blank" rel="noopener noreferrer" onClick={() => m.status === "new" && onStatus("answered")}
+          className="rounded-full border border-terracotta px-4 py-1.5 text-terracotta">Répondre (Gmail)</a>
+        {m.phone && (
+          <a href={whatsappUrl(m.phone, `Bonjour ${m.name}, KEMATCH EVENT suite à votre message ${m.reference} : `)} target="_blank" rel="noopener noreferrer"
+            onClick={() => m.status === "new" && onStatus("answered")}
+            className="rounded-full bg-[#25D366] px-4 py-1.5 text-white">WhatsApp</a>
+        )}
+      </div>
+    </article>
   );
 }
 
