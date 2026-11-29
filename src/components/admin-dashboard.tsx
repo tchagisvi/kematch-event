@@ -291,7 +291,7 @@ export function AdminDashboard() {
         <div className="mt-8 space-y-4">
           {data.quotes.length === 0 && <p className="text-brown/60">Aucune demande de devis.</p>}
           {data.quotes.map((q) => (
-            <QuoteCard key={`${q.reference}:${q.quotedCents ?? ""}:${q.adminNote ?? ""}`} quote={q} onPatch={(body, text) => patch({ type: "quote", reference: q.reference, ...body }, text)} />
+            <QuoteCard key={q.reference} quote={q} onPatch={(body, text) => patch({ type: "quote", reference: q.reference, ...body }, text)} onReload={load} />
           ))}
         </div>
       )}
@@ -372,7 +372,7 @@ function OrderCard({ order: o, onStatus }: { order: OrderRecord; onStatus: (s: O
   );
 }
 
-function QuoteCard({ quote: q, onPatch }: { quote: QuoteRecord; onPatch: (b: Record<string, unknown>, text: string) => void }) {
+function QuoteCard({ quote: q, onPatch, onReload }: { quote: QuoteRecord; onPatch: (b: Record<string, unknown>, text: string) => void; onReload: () => void }) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(q.adminNote ?? "");
   const [error, setError] = useState("");
@@ -395,19 +395,63 @@ function QuoteCard({ quote: q, onPatch }: { quote: QuoteRecord; onPatch: (b: Rec
   const totalCents = lines.reduce((s, l) => s + (toCents(l.amount) || 0), 0);
   const setLine = (i: number, patch: Partial<EditLine>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
-  const save = (sendToCustomer: boolean) => {
+  const buildPayload = () => {
     const payload = lines
       .filter((l) => l.label.trim() !== "" || l.amount.trim() !== "")
       .map((l) => ({ label: l.label.trim() || "Prestation", detail: l.detail.trim() || undefined, amountCents: toCents(l.amount) }));
     if (payload.some((l) => Number.isNaN(l.amountCents))) {
       setError("Un montant est invalide (ex. : 350 ou 350,50).");
-      return;
+      return null;
     }
     setError("");
+    return payload;
+  };
+
+  const save = (sendToCustomer: boolean) => {
+    const payload = buildPayload();
+    if (!payload) return;
     onPatch(
       { lines: payload, adminNote: note, ...(sendToCustomer ? { status: "quoted" } : {}) },
       sendToCustomer ? `Devis ${q.reference} envoyé au client ✓` : `Devis ${q.reference} enregistré ✓`,
     );
+  };
+
+  // Save the quote as "sent", then email the PDF to the customer (Resend).
+  const [mailing, setMailing] = useState(false);
+  const [mailResult, setMailResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const emailPdf = async () => {
+    const payload = buildPayload();
+    if (!payload) return;
+    setMailing(true);
+    setMailResult(null);
+    try {
+      const saved = await fetch("/api/admin/data", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "quote", reference: q.reference, lines: payload, adminNote: note, status: "quoted" }),
+      });
+      if (!saved.ok) throw new Error("save");
+      const res = await fetch("/api/admin/quotes/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: q.reference }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (json.sent) {
+        setMailResult({ ok: true, text: `✓ Devis PDF envoyé à ${q.contact.email}` });
+      } else if (json.reason === "not_configured") {
+        setMailResult({ ok: false, text: "Envoi impossible : RESEND_API_KEY n'est pas configurée sur le serveur (voir README). Téléchargez le PDF et joignez-le vous-même." });
+      } else if (json.reason === "rejected") {
+        setMailResult({ ok: false, text: `Resend a refusé l'envoi : ${json.message ?? "erreur inconnue"}. Sans domaine vérifié, Resend n'envoie qu'à l'adresse du compte Resend.` });
+      } else {
+        setMailResult({ ok: false, text: json.message ?? "L'e-mail n'a pas pu être envoyé. Réessayez ou envoyez le PDF vous-même." });
+      }
+      onReload();
+    } catch {
+      setMailResult({ ok: false, text: "Le devis n'a pas pu être enregistré. Réessayez." });
+    } finally {
+      setMailing(false);
+    }
   };
 
   const mailBody = [
@@ -519,9 +563,15 @@ function QuoteCard({ quote: q, onPatch }: { quote: QuoteRecord; onPatch: (b: Rec
               <textarea rows={3} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} className="mt-1 w-full rounded-lg border border-copper/40 bg-card px-3 py-2" />
             </label>
             {error && <p className="text-terracotta" role="alert">{error}</p>}
+            {mailResult && (
+              <p role="status" className={`rounded-xl p-3 ${mailResult.ok ? "bg-green-700/15 text-green-700" : "bg-terracotta/10 text-terracotta"}`}>{mailResult.text}</p>
+            )}
             <div className="flex flex-wrap gap-2">
               <button onClick={() => save(false)} className="rounded-full border border-terracotta px-4 py-2 text-terracotta">Enregistrer</button>
               <button onClick={() => save(true)} className="rounded-full bg-terracotta px-4 py-2 text-white">Enregistrer et envoyer au client</button>
+              <button onClick={emailPdf} disabled={mailing} className="rounded-full bg-brown px-4 py-2 text-ivory disabled:opacity-50">
+                {mailing ? "Envoi…" : "📧 Envoyer le devis PDF par e-mail"}
+              </button>
               <a href={`/api/quotes/pdf?ref=${encodeURIComponent(q.reference)}`} target="_blank" rel="noopener noreferrer"
                 className="rounded-full border border-terracotta px-4 py-2 text-terracotta">📄 Aperçu PDF</a>
               <a href={`/api/quotes/pdf?ref=${encodeURIComponent(q.reference)}&download=1`}
