@@ -7,7 +7,7 @@ KEMATCH EVENT (« Moments mémorables ensemble ») is a Belgian event caterer: m
 savory finger food, mocktails, signature drinks, artisan juices, wedding cakes and decoration.
 This repository is its website: catalogue + cart + checkout (no online payment yet), gourmet box
 and cake configurators, multi-step event quotes, order tracking and an admin dashboard.
-Current version: **v0.6.1**. Scope and user stories: `docs/user-stories.md`.
+Current version: **v0.7.0**. Scope and user stories: `docs/user-stories.md`.
 
 ## Stack
 - Next.js 16 (App Router, Cache Components) + React 19 + TypeScript strict, Tailwind CSS 4
@@ -48,5 +48,8 @@ Current version: **v0.6.1**. Scope and user stories: `docs/user-stories.md`.
 ## Commands
 ```bash
 npm run dev | lint | typecheck | test | build
-docker compose up --build
+docker compose up --build   # web + PostgreSQL (db) → http://localhost:3000
+docker compose down -v      # stop and delete the local database
 ```
+Database driver: `src/lib/store.ts` uses the Neon HTTP driver for `*.neon.tech` URLs (Vercel) and
+postgres.js for any other PostgreSQL (the `db` service). Always cast JSON parameters with `::jsonb`.

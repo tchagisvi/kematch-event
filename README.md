@@ -3,7 +3,7 @@
 # KEMATCH EVENT — « Moments mémorables ensemble »
 
 > Final project — *Building Digital Products with Generative AI* (EUNICE, Marcos Cobo, 2026)
-> **v0.6.1** · Next.js 16 · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
+> **v0.7.0** · Next.js 16 · Docker Compose · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
 
 **Production:** https://kematch-event.vercel.app  ·  **Repository:** https://github.com/tchagisvi/kematch-event
 
@@ -72,12 +72,39 @@ npm ci
 npm run dev            # http://localhost:3000
 npm run lint
 npm run typecheck
-npm test               # 100 Vitest tests (unit + API integration)
+npm test               # 101 Vitest tests (unit + API integration)
 npm run build          # 162 product pages prerendered
-docker compose up --build   # production image on :3000 (health: /api/health)
+docker compose up --build   # website + PostgreSQL in Docker → http://localhost:3000
 ```
 
-Tables (`orders`, `quotes`) are created automatically on first use (`CREATE TABLE IF NOT EXISTS`).
+Tables (`orders`, `quotes`, `messages`) are created automatically on first use (`CREATE TABLE IF NOT EXISTS`).
+
+### Run everything with Docker (one command)
+
+Requirements: Docker Desktop. Nothing else (no Node, no PostgreSQL) is needed on the machine.
+
+```bash
+docker compose up --build        # builds the image and starts 2 containers
+# → website:  http://localhost:3000
+# → admin:    http://localhost:3000/admin   (local password: kematch-local-admin)
+docker compose ps                # both services "healthy"
+docker compose logs -f web       # application logs
+docker compose down              # stop (data kept in the "pgdata" volume)
+docker compose down -v           # stop and delete the local database
+```
+
+| Service | Image | Role |
+|---|---|---|
+| `db` | `postgres:16-alpine` | PostgreSQL with a persistent volume and a `pg_isready` health check; not exposed outside Docker |
+| `web` | built from `Dockerfile` (multi-stage, Next.js standalone, non-root user) | the website on port 3000, starts only when `db` is healthy; health check on `/api/health` |
+
+The app picks its database driver from `DATABASE_URL`: the Neon HTTP driver for Neon (Vercel), the
+standard `postgres` TCP driver for any other PostgreSQL — such as the `db` container. Optional
+values (`ADMIN_PASSWORD`, `NEXT_PUBLIC_WHATSAPP_NUMBER`, `POSTGRES_PASSWORD`…) can be put in a `.env`
+file next to `docker-compose.yml`; the local defaults are for demo only.
+
+**Docker vs Vercel:** Docker runs the complete stack on any machine (demo, development, a VPS);
+Vercel runs the same code in production with a managed Neon database. Same app, two targets.
 
 **API**
 
@@ -133,7 +160,7 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
 ```
 
 **What went well**
-- Business rules as pure functions in `src/lib/` → 100 tests, including API integration tests
+- Business rules as pure functions in `src/lib/` → 101 tests, including API integration tests
   with an in-memory store (no database needed to test).
 - Shared Zod schemas: the browser shows errors instantly, the server re-validates everything.
 - Tests caught 2 real bugs before deployment: a wrong error message when an order line was invalid,
@@ -155,8 +182,9 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
 
 ## 5. Status and next steps
 
-**Works (v0.6.1):** everything in section 2, 100 passing tests, lint + typecheck + build in CI,
-deployed on Vercel with Neon PostgreSQL.
+**Works (v0.7.0):** everything in section 2, 101 passing tests, lint + typecheck + build in CI,
+deployed on Vercel with Neon PostgreSQL, and runnable anywhere with `docker compose up --build`
+(website + PostgreSQL containers, verified end to end).
 
 **Honest limitations**
 - No online payment: orders are *pending* until the owner confirms and sends payment details.

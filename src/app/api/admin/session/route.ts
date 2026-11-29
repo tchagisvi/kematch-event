@@ -5,6 +5,7 @@ import {
   createSessionToken,
   isAdminConfigured,
   isAdminRequest,
+  isHttps,
   rateLimit,
   sessionCookie,
 } from "@/lib/auth";
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
   if (!checkPassword(password)) return Response.json({ error: "invalid" }, { status: 401 });
   return Response.json(
     { authenticated: true },
-    { headers: { "Set-Cookie": sessionCookie(createSessionToken()) } },
+    { headers: { "Set-Cookie": sessionCookie(createSessionToken(), isHttps(request)) } },
   );
 }
 

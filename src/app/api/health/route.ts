@@ -1,3 +1,3 @@
 export async function GET() {
-  return Response.json({ status: "ok", service: "kematch-event", version: "0.6.1" });
+  return Response.json({ status: "ok", service: "kematch-event", version: "0.7.0" });
 }

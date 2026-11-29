@@ -59,9 +59,18 @@ export function isAdminRequest(request: Request): boolean {
   return verifySessionToken(readCookie(request, SESSION_COOKIE));
 }
 
-export function sessionCookie(token: string): string {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${SESSION_COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL_SECONDS}${secure}`;
+/** True when the visitor reached us over HTTPS (directly or through Vercel's proxy). */
+export function isHttps(request: Request): boolean {
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0].trim();
+  return forwarded ? forwarded === "https" : new URL(request.url).protocol === "https:";
+}
+
+/**
+ * The cookie is "Secure" on HTTPS (Vercel). Over plain http://localhost (Docker, dev) a Secure
+ * cookie would never be sent back by the browser, so the admin could not stay logged in.
+ */
+export function sessionCookie(token: string, secure: boolean): string {
+  return `${SESSION_COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL_SECONDS}${secure ? "; Secure" : ""}`;
 }
 
 export function clearSessionCookie(): string {
