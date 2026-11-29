@@ -350,7 +350,7 @@ export const fr = {
   "footer.cookies": "Cookies",
   "footer.delivery": "Livraison",
   "footer.allergens": "Allergènes",
-  "footer.mvp": "v0.6.0 — projet de fin de cours « Building Digital Products with Generative AI ».",
+  "footer.mvp": "v0.6.1 — projet de fin de cours « Building Digital Products with Generative AI ».",
   "footer.illustrations":
     "Les visuels produits sont des illustrations, pas des photos de réalisations. Prix et informations à valider par KEMATCH EVENT.",
 

@@ -3,7 +3,7 @@
 # KEMATCH EVENT — « Moments mémorables ensemble »
 
 > Final project — *Building Digital Products with Generative AI* (EUNICE, Marcos Cobo, 2026)
-> **v0.6.0** · Next.js 16 · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
+> **v0.6.1** · Next.js 16 · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
 
 **Production:** https://kematch-event.vercel.app  ·  **Repository:** https://github.com/tchagisvi/kematch-event
 
@@ -40,7 +40,7 @@ All user stories and acceptance criteria: [`docs/user-stories.md`](docs/user-sto
 | **Tracking** (`/suivi`) | Order (`KMO-`) or quote request (`KME-`) + email → status timeline (order: pending → confirmed → preparing → ready → delivered → completed; quote: received → under review → quote sent → accepted, with the quoted amount). |
 | **Admin** (`/admin`, ⚙️ button in the header and link in the footer) | Password-protected (show/hide password eye). **History of the last 6 months** (bar charts: revenue, orders, quote requests + monthly table), quote acceptance rate. Status changes are applied instantly on screen, confirmed by a toast and rolled back if the server refuses; "Refresh" shows the time of the last update. KPIs computed from real records (total sales, month revenue, orders, average basket, pending quotes), order status distribution, top products, upcoming events; change order/quote statuses, set the quoted amount, internal note, reply by email/WhatsApp. |
 | **5 languages** | FR (default), EN, NL, ES and Mandarin Chinese (简体中文) — 363 UI messages + every product name/description; language menu with SVG flags (emoji flags don't render on Windows). |
-| **Contact** (`/contact`, menu, footer) | Contact form (subject, optional order/quote reference, message, consent, anti-spam honeypot, rate limit) **stored in PostgreSQL** with a `KMM-XXXXXX` reference and shown in the admin **Messages** tab (new / answered / archived, reply by Gmail or WhatsApp). **Floating WhatsApp button** on every page; footer with WhatsApp and Facebook / Instagram / TikTok icons (shown when their URL is configured). |
+| **Contact** (`/contact`, menu, footer) | Contact form (subject, optional order/quote reference, message, consent, anti-spam honeypot, rate limit) **stored in PostgreSQL** with a `KMM-XXXXXX` reference and shown in the admin **Messages** tab (new / answered / archived, reply by Gmail or WhatsApp). **Floating WhatsApp button** on every page; footer with WhatsApp, Instagram, TikTok and Snapchat icons linking to the official KEMATCH EVENT accounts (Facebook shown once its URL is set). |
 | **Dark mode** | Sun/moon toggle in the header, remembered per browser, defaults to the device setting, no flash on load. |
 | **Brand** | Official logo, palette terracotta/coral/copper/peach/ivory/brown, Playfair Display + Montserrat, responsive, keyboard-accessible, reduced-motion support. Legal pages as templates (`/infos/...`). |
 
@@ -155,7 +155,7 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
 
 ## 5. Status and next steps
 
-**Works (v0.6.0):** everything in section 2, 100 passing tests, lint + typecheck + build in CI,
+**Works (v0.6.1):** everything in section 2, 100 passing tests, lint + typecheck + build in CI,
 deployed on Vercel with Neon PostgreSQL.
 
 **Honest limitations**

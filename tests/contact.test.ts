@@ -85,8 +85,10 @@ describe("contact API and admin messages", () => {
 });
 
 describe("social links", () => {
-  it("only shows networks that have an https URL configured", () => {
+  it("shows the official accounts by default, without tracking parameters, and hides Facebook until set", () => {
     // Values are read at import time from NEXT_PUBLIC_* env vars; none are set in tests.
-    expect(configuredSocialLinks().every((s) => s.url.startsWith("https://"))).toBe(true);
+    const links = configuredSocialLinks();
+    expect(links.map((s) => s.id)).toEqual(["instagram", "tiktok", "snapchat"]);
+    expect(links.every((s) => s.url.startsWith("https://") && !s.url.includes("?"))).toBe(true);
   });
 });
