@@ -3,7 +3,7 @@
 # KEMATCH EVENT — « Moments mémorables ensemble »
 
 > Final project — *Building Digital Products with Generative AI* (EUNICE, Marcos Cobo, 2026)
-> **v0.5.0** · Next.js 16 · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
+> **v0.6.0** · Next.js 16 · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
 
 **Production:** https://kematch-event.vercel.app  ·  **Repository:** https://github.com/tchagisvi/kematch-event
 
@@ -40,6 +40,7 @@ All user stories and acceptance criteria: [`docs/user-stories.md`](docs/user-sto
 | **Tracking** (`/suivi`) | Order (`KMO-`) or quote request (`KME-`) + email → status timeline (order: pending → confirmed → preparing → ready → delivered → completed; quote: received → under review → quote sent → accepted, with the quoted amount). |
 | **Admin** (`/admin`, ⚙️ button in the header and link in the footer) | Password-protected (show/hide password eye). **History of the last 6 months** (bar charts: revenue, orders, quote requests + monthly table), quote acceptance rate. Status changes are applied instantly on screen, confirmed by a toast and rolled back if the server refuses; "Refresh" shows the time of the last update. KPIs computed from real records (total sales, month revenue, orders, average basket, pending quotes), order status distribution, top products, upcoming events; change order/quote statuses, set the quoted amount, internal note, reply by email/WhatsApp. |
 | **5 languages** | FR (default), EN, NL, ES and Mandarin Chinese (简体中文) — 363 UI messages + every product name/description; language menu with SVG flags (emoji flags don't render on Windows). |
+| **Contact** (`/contact`, menu, footer) | Contact form (subject, optional order/quote reference, message, consent, anti-spam honeypot, rate limit) **stored in PostgreSQL** with a `KMM-XXXXXX` reference and shown in the admin **Messages** tab (new / answered / archived, reply by Gmail or WhatsApp). **Floating WhatsApp button** on every page; footer with WhatsApp and Facebook / Instagram / TikTok icons (shown when their URL is configured). |
 | **Dark mode** | Sun/moon toggle in the header, remembered per browser, defaults to the device setting, no flash on load. |
 | **Brand** | Official logo, palette terracotta/coral/copper/peach/ivory/brown, Playfair Display + Montserrat, responsive, keyboard-accessible, reduced-motion support. Legal pages as templates (`/infos/...`). |
 
@@ -63,6 +64,7 @@ Playwright end-to-end tests.
 | `ADMIN_PASSWORD` | Enables `/admin` (≥ 8 characters). |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | WhatsApp buttons (e.g. `32470123456`). |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Contact email shown on the site. |
+| `NEXT_PUBLIC_FACEBOOK_URL`, `NEXT_PUBLIC_INSTAGRAM_URL`, `NEXT_PUBLIC_TIKTOK_URL` | Social icons in the footer and contact page (hidden when empty). |
 | `RESEND_API_KEY`, `NOTIFY_EMAIL` | Optional email notification to the owner. |
 
 ```bash
@@ -70,7 +72,7 @@ npm ci
 npm run dev            # http://localhost:3000
 npm run lint
 npm run typecheck
-npm test               # 87 Vitest tests (unit + API integration)
+npm test               # 100 Vitest tests (unit + API integration)
 npm run build          # 162 product pages prerendered
 docker compose up --build   # production image on :3000 (health: /api/health)
 ```
@@ -84,6 +86,7 @@ Tables (`orders`, `quotes`) are created automatically on first use (`CREATE TABL
 | `GET /api/health` | status |
 | `POST /api/quotes` | create a quote request → `201 { reference, estimatedCents, summary }`, `422` field errors, `429` rate limit |
 | `POST /api/orders` | create an order → `201 { order, summary }` |
+| `POST /api/contact` | contact message → `201 { reference }` (KMM-…), `422`, `429` |
 | `POST /api/orders/track` | `{ reference, email }` → public order status |
 | `GET/POST/DELETE /api/admin/session` | session state / login / logout |
 | `GET/PATCH /api/admin/data` | dashboard data / update order or quote (admin only) |
@@ -130,7 +133,7 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
 ```
 
 **What went well**
-- Business rules as pure functions in `src/lib/` → 87 tests, including API integration tests
+- Business rules as pure functions in `src/lib/` → 100 tests, including API integration tests
   with an in-memory store (no database needed to test).
 - Shared Zod schemas: the browser shows errors instantly, the server re-validates everything.
 - Tests caught 2 real bugs before deployment: a wrong error message when an order line was invalid,
@@ -152,7 +155,7 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
 
 ## 5. Status and next steps
 
-**Works (v0.5.0):** everything in section 2, 87 passing tests, lint + typecheck + build in CI,
+**Works (v0.6.0):** everything in section 2, 100 passing tests, lint + typecheck + build in CI,
 deployed on Vercel with Neon PostgreSQL.
 
 **Honest limitations**
@@ -163,5 +166,5 @@ deployed on Vercel with Neon PostgreSQL.
 - Rate limiting is in memory per server instance (good enough for this scale, not for a big shop).
 - The admin area is French-only (it is used by the owner).
 
-**Next (v0.6.0):** Stripe test mode with Bancontact and event deposits; product management in
+**Next (v0.7.0):** Stripe test mode with Bancontact and event deposits; product management in
 the admin (prices, photos, allergens); customer accounts with order history; Playwright E2E tests.

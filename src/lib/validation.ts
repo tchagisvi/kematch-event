@@ -55,7 +55,7 @@ export function toFieldErrors(error: z.ZodError): FieldErrors {
   return errors;
 }
 
-export function makeReference(prefix: "KME" | "KMO", random: () => number = Math.random): string {
+export function makeReference(prefix: "KME" | "KMO" | "KMM", random: () => number = Math.random): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let ref = "";
   for (let i = 0; i < 6; i++) ref += alphabet[Math.floor(random() * alphabet.length)];

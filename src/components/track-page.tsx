@@ -6,7 +6,11 @@ import type { MessageKey } from "@/lib/i18n";
 import { formatEUR } from "@/lib/money";
 import type { OrderStatus } from "@/lib/order";
 import type { EventType, PackageId, QuoteStatus } from "@/lib/quote";
+import Link from "next/link";
+import { whatsappUrl } from "@/lib/notify";
+import { WHATSAPP_NUMBER } from "@/lib/social";
 import { useLang } from "./lang-provider";
+import { SocialIcon } from "./social-icon";
 
 interface PublicOrder {
   reference: string;
@@ -125,6 +129,13 @@ export function TrackPage() {
             </p>
           )}
           <p className="mt-4 text-sm text-brown/70">{t("track.quoteHelp")}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={whatsappUrl(WHATSAPP_NUMBER, `${t("whatsapp.prefill")} (${result.quote.reference})`)} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-sm font-medium text-white hover:brightness-95">
+              <SocialIcon id="whatsapp" /> WhatsApp
+            </a>
+            <Link href="/contact" className="rounded-full border border-terracotta px-4 py-2 text-sm text-terracotta">{t("nav.contact")}</Link>
+          </div>
         </div>
       )}
     </section>
