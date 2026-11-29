@@ -1,42 +1,100 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import { useCart } from "./cart-provider";
 import { useLang } from "./lang-provider";
 import { LangSwitcher } from "./lang-switcher";
+import type { MessageKey } from "@/lib/i18n";
+
+const LINKS: { href: string; key: MessageKey }[] = [
+  { href: "/boutique", key: "nav.shop" },
+  { href: "/box", key: "nav.box" },
+  { href: "/gateaux", key: "nav.cakes" },
+  { href: "/evenements", key: "nav.events" },
+  { href: "/suivi", key: "nav.track" },
+];
 
 export function Header() {
   const { t } = useLang();
   const { lines } = useCart();
+  const [open, setOpen] = useState(false);
+
   return (
-    <header className="sticky top-0 z-20 border-b border-copper/20 bg-ivory/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <Link href="/" className="flex flex-col leading-none">
-          <span className="font-serif text-2xl font-bold tracking-wide text-terracotta">
-            KEMATCH <span className="text-copper">EVENT</span>
+    <header className="sticky top-0 z-30 border-b border-copper/20 bg-ivory/95 backdrop-blur">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2">
+        <Link href="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
+          {/* Zoom on the "K" monogram of the official logo (the full logo is unreadable at this size). */}
+          <span className="block h-14 w-14 overflow-hidden rounded-full border border-copper/30 bg-white">
+            <Image
+              src="/logo/kematch-event-logo.webp"
+              alt="KEMATCH EVENT"
+              width={112}
+              height={112}
+              priority
+              className="h-full w-full origin-[50%_38%] scale-[1.9] object-cover"
+            />
           </span>
-          <span className="text-[11px] uppercase tracking-[0.2em] text-brown/70">
-            {t("hero.slogan")}
+          <span className="hidden flex-col leading-none sm:flex">
+            <span className="font-serif text-xl font-bold tracking-wide text-terracotta">KEMATCH EVENT</span>
+            <span className="mt-1 text-[10px] uppercase tracking-[0.25em] text-brown/70">{t("hero.slogan")}</span>
           </span>
         </Link>
-        <nav className="flex flex-wrap items-center gap-4 text-sm font-medium text-brown">
-          <Link href="/#catalogue" className="hover:text-terracotta">
-            {t("nav.catalogue")}
-          </Link>
-          <Link href="/panier" className="hover:text-terracotta">
-            {t("nav.cart")}
+
+        <nav className="hidden items-center gap-5 text-sm font-medium text-brown lg:flex">
+          {LINKS.map((link) => (
+            <Link key={link.href} href={link.href} className="hover:text-terracotta">
+              {t(link.key)}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2 sm:gap-3">
+          <LangSwitcher />
+          <Link
+            href="/panier"
+            className="relative rounded-full border border-copper/40 bg-white px-3 py-2 text-sm hover:border-terracotta"
+            aria-label={t("nav.cart")}
+          >
+            🛒<span className="ml-1 hidden sm:inline">{t("nav.cart")}</span>
             {lines.length > 0 && (
-              <span className="ml-1 rounded-full bg-coral px-2 py-0.5 text-xs text-white">
+              <span className="absolute -right-2 -top-2 rounded-full bg-coral px-2 py-0.5 text-xs text-white">
                 {lines.length}
               </span>
             )}
           </Link>
-          <Link href="/devis" className="rounded-full bg-terracotta px-4 py-2 text-white hover:bg-coral">
+          <Link
+            href="/devis"
+            className="hidden rounded-full bg-terracotta px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-coral md:inline-block"
+          >
             {t("nav.quote")}
           </Link>
-          <LangSwitcher />
-        </nav>
+          <button
+            className="rounded-md border border-copper/40 px-3 py-2 text-sm lg:hidden"
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            onClick={() => setOpen((v) => !v)}
+          >
+            ☰ <span className="sr-only">{t("nav.menu")}</span>
+          </button>
+        </div>
       </div>
+      {open && (
+        <nav id="mobile-nav" className="border-t border-copper/20 bg-ivory px-4 py-3 lg:hidden">
+          <ul className="grid gap-1">
+            {[...LINKS, { href: "/devis", key: "nav.quote" as MessageKey }, { href: "/contact", key: "nav.contact" as MessageKey }].map(
+              (link) => (
+                <li key={link.href}>
+                  <Link href={link.href} onClick={() => setOpen(false)} className="block rounded-md px-2 py-2 hover:bg-peach/40">
+                    {t(link.key)}
+                  </Link>
+                </li>
+              ),
+            )}
+          </ul>
+        </nav>
+      )}
     </header>
   );
 }
