@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import type { OrderRecord, OrderStatus } from "./order";
 import type { QuoteRecord, QuoteStatus } from "./quote";
+import type { ContactMessage, MessageStatus } from "./contact";
 
 /**
  * Persistence layer. Uses Neon Postgres when DATABASE_URL is set (production on Vercel),
@@ -19,11 +20,15 @@ export interface Store {
   listOrders(): Promise<OrderRecord[]>;
   findOrder(reference: string): Promise<OrderRecord | undefined>;
   updateOrderStatus(reference: string, status: OrderStatus): Promise<OrderRecord | undefined>;
+  saveMessage(message: ContactMessage): Promise<void>;
+  listMessages(): Promise<ContactMessage[]>;
+  updateMessageStatus(reference: string, status: MessageStatus): Promise<ContactMessage | undefined>;
 }
 
 export function createMemoryStore(): Store {
   const quotes = new Map<string, QuoteRecord>();
   const orders = new Map<string, OrderRecord>();
+  const messages = new Map<string, ContactMessage>();
   const newestFirst = <T extends { createdAt: string }>(a: T, b: T) => b.createdAt.localeCompare(a.createdAt);
   return {
     kind: "memory",
@@ -61,6 +66,18 @@ export function createMemoryStore(): Store {
       order.status = status;
       return structuredClone(order);
     },
+    async saveMessage(message) {
+      messages.set(message.reference, structuredClone(message));
+    },
+    async listMessages() {
+      return [...messages.values()].map((m) => structuredClone(m)).sort(newestFirst);
+    },
+    async updateMessageStatus(reference, status) {
+      const message = messages.get(reference);
+      if (!message) return undefined;
+      message.status = status;
+      return structuredClone(message);
+    },
   };
 }
 
@@ -84,6 +101,14 @@ const SCHEMA = [
      data jsonb NOT NULL
    )`,
   `CREATE INDEX IF NOT EXISTS orders_status_idx ON orders (status)`,
+  `CREATE TABLE IF NOT EXISTS messages (
+     reference text PRIMARY KEY,
+     created_at timestamptz NOT NULL DEFAULT now(),
+     status text NOT NULL,
+     email text NOT NULL,
+     data jsonb NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS messages_status_idx ON messages (status)`,
 ];
 
 function createPostgresStore(url: string): Store {
@@ -148,6 +173,24 @@ function createPostgresStore(url: string): Store {
       const order = { ...(rows[0].data as OrderRecord), status };
       await sql`UPDATE orders SET status = ${status}, data = ${JSON.stringify(order)} WHERE reference = ${reference}`;
       return order;
+    },
+    async saveMessage(m) {
+      await ensureSchema();
+      await sql`INSERT INTO messages (reference, created_at, status, email, data)
+                VALUES (${m.reference}, ${m.createdAt}, ${m.status}, ${m.email}, ${JSON.stringify(m)})`;
+    },
+    async listMessages() {
+      await ensureSchema();
+      const rows = await sql`SELECT data FROM messages ORDER BY created_at DESC LIMIT 500`;
+      return rows.map((r) => r.data as ContactMessage);
+    },
+    async updateMessageStatus(reference, status) {
+      await ensureSchema();
+      const rows = await sql`SELECT data FROM messages WHERE reference = ${reference}`;
+      if (!rows.length) return undefined;
+      const message = { ...(rows[0].data as ContactMessage), status };
+      await sql`UPDATE messages SET status = ${status}, data = ${JSON.stringify(message)} WHERE reference = ${reference}`;
+      return message;
     },
   };
 }

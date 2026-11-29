@@ -1,4 +1,5 @@
 import { isAdminRequest, unauthorized } from "@/lib/auth";
+import { MESSAGE_STATUSES, type MessageStatus } from "@/lib/contact";
 import { readJson } from "@/lib/http";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/order";
 import { QUOTE_STATUSES, type QuoteStatus } from "@/lib/quote";
@@ -9,9 +10,9 @@ import { getStore } from "@/lib/store";
 export async function GET(request: Request) {
   if (!isAdminRequest(request)) return unauthorized();
   const store = getStore();
-  const [orders, quotes] = await Promise.all([store.listOrders(), store.listQuotes()]);
+  const [orders, quotes, messages] = await Promise.all([store.listOrders(), store.listQuotes(), store.listMessages()]);
   return Response.json(
-    { orders, quotes, stats: computeStats(orders, quotes), storage: store.kind },
+    { orders, quotes, messages, stats: computeStats(orders, quotes), storage: store.kind },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -33,6 +34,14 @@ export async function PATCH(request: Request) {
     }
     const order = await store.updateOrderStatus(body.reference, body.status as OrderStatus);
     return order ? Response.json({ order }) : Response.json({ error: "not_found" }, { status: 404 });
+  }
+
+  if (body.type === "message") {
+    if (typeof body.reference !== "string" || !MESSAGE_STATUSES.includes(body.status as MessageStatus)) {
+      return Response.json({ error: "invalid" }, { status: 422 });
+    }
+    const message = await store.updateMessageStatus(body.reference, body.status as MessageStatus);
+    return message ? Response.json({ message }) : Response.json({ error: "not_found" }, { status: 404 });
   }
 
   if (body.type === "quote") {

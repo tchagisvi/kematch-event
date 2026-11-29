@@ -2,7 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { whatsappUrl } from "@/lib/notify";
+import { CONTACT_EMAIL, WHATSAPP_NUMBER, configuredSocialLinks } from "@/lib/social";
 import { useLang } from "./lang-provider";
+import { SocialIcon } from "./social-icon";
 
 export function Footer() {
   const { t } = useLang();
@@ -16,6 +19,31 @@ export function Footer() {
           </div>
           <p className="mt-3 text-sm text-[#FAF7F2]/80">{t("footer.tagline")}</p>
           <p className="mt-1 text-sm italic text-peach">{t("hero.slogan")}</p>
+          <p className="mt-5 text-sm font-semibold">{t("footer.follow")}</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            <li>
+              <a href={whatsappUrl(WHATSAPP_NUMBER, t("whatsapp.prefill"))} target="_blank" rel="noopener noreferrer"
+                aria-label="WhatsApp" title="WhatsApp"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#25D366] text-white hover:brightness-95">
+                <SocialIcon id="whatsapp" />
+              </a>
+            </li>
+            {configuredSocialLinks().map((s) => (
+              <li key={s.id}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#FAF7F2]/30 text-[#FAF7F2] hover:border-peach hover:text-peach">
+                  <SocialIcon id={s.id} />
+                </a>
+              </li>
+            ))}
+            <li>
+              <Link href="/contact" aria-label={t("nav.contact")} title={t("nav.contact")}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#FAF7F2]/30 text-lg hover:border-peach">
+                ✉️
+              </Link>
+            </li>
+          </ul>
+          {CONTACT_EMAIL && <p className="mt-3 text-sm text-[#FAF7F2]/80"><a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-peach">{CONTACT_EMAIL}</a></p>}
         </div>
         <div>
           <p className="mb-3 font-serif text-lg">{t("footer.explore")}</p>
@@ -32,7 +60,7 @@ export function Footer() {
           <ul className="space-y-1 text-sm text-[#FAF7F2]/80">
             <li><Link href="/suivi" className="hover:text-peach">{t("nav.track")}</Link></li>
             <li><Link href="/a-propos" className="hover:text-peach">{t("nav.about")}</Link></li>
-            <li><Link href="/contact" className="hover:text-peach">{t("nav.contact")}</Link></li>
+            <li><Link href="/contact" className="font-semibold hover:text-peach">✉️ {t("nav.contact")}</Link></li>
             <li><Link href="/infos/livraison" className="hover:text-peach">{t("footer.delivery")}</Link></li>
             <li><Link href="/infos/allergenes" className="hover:text-peach">{t("footer.allergens")}</Link></li>
             <li><Link href="/admin" className="hover:text-peach">⚙️ {t("nav.admin")}</Link></li>

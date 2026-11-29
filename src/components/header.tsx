@@ -15,6 +15,7 @@ const LINKS: { href: string; key: MessageKey }[] = [
   { href: "/gateaux", key: "nav.cakes" },
   { href: "/evenements", key: "nav.events" },
   { href: "/suivi", key: "nav.track" },
+  { href: "/contact", key: "nav.contact" },
 ];
 
 export function Header() {
@@ -96,7 +97,7 @@ export function Header() {
       {open && (
         <nav id="mobile-nav" className="border-t border-copper/20 bg-ivory px-4 py-3 lg:hidden">
           <ul className="grid gap-1">
-            {[...LINKS, { href: "/devis", key: "nav.quote" as MessageKey }, { href: "/contact", key: "nav.contact" as MessageKey }].map(
+            {[...LINKS, { href: "/devis", key: "nav.quote" as MessageKey }, { href: "/admin", key: "nav.admin" as MessageKey }].map(
               (link) => (
                 <li key={link.href}>
                   <Link href={link.href} onClick={() => setOpen(false)} className="block rounded-md px-2 py-2 hover:bg-peach/40">

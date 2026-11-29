@@ -5,6 +5,7 @@ import { Footer } from "@/components/footer";
 import { CartProvider } from "@/components/cart-provider";
 import { LangProvider } from "@/components/lang-provider";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 import "./globals.css";
 
 const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"] });
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Header />
             <main className="flex-1">{children}</main>
             <Footer />
+            <WhatsAppButton />
           </CartProvider>
         </LangProvider>
       </body>
