@@ -352,7 +352,7 @@ export const en: Dictionary = {
   "footer.cookies": "Cookies",
   "footer.delivery": "Delivery",
   "footer.allergens": "Allergens",
-  "footer.mvp": "v0.8.0 — end-of-course project “Building Digital Products with Generative AI”.",
+  "footer.mvp": "v0.9.0 — end-of-course project “Building Digital Products with Generative AI”.",
   "footer.illustrations":
     "Product visuals are illustrations, not photos of actual creations. Prices and information to be validated by KEMATCH EVENT.",
 
@@ -473,4 +473,6 @@ export const en: Dictionary = {
   "est.disclaimer": "Automatic, indicative estimate. KEMATCH EVENT then sends you a detailed, confirmed quote.",
   "est.finalTitle": "Your detailed quote",
   "est.finalTotal": "Quote total (VAT included)",
+  "track.downloadPdf": "Download my quote (PDF)",
+  "err.pdfNotReady": "Your detailed quote is not available yet: KEMATCH EVENT will send it to you soon.",
 };

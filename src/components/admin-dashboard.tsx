@@ -522,6 +522,10 @@ function QuoteCard({ quote: q, onPatch }: { quote: QuoteRecord; onPatch: (b: Rec
             <div className="flex flex-wrap gap-2">
               <button onClick={() => save(false)} className="rounded-full border border-terracotta px-4 py-2 text-terracotta">Enregistrer</button>
               <button onClick={() => save(true)} className="rounded-full bg-terracotta px-4 py-2 text-white">Enregistrer et envoyer au client</button>
+              <a href={`/api/quotes/pdf?ref=${encodeURIComponent(q.reference)}`} target="_blank" rel="noopener noreferrer"
+                className="rounded-full border border-terracotta px-4 py-2 text-terracotta">📄 Aperçu PDF</a>
+              <a href={`/api/quotes/pdf?ref=${encodeURIComponent(q.reference)}&download=1`}
+                className="rounded-full border border-terracotta px-4 py-2 text-terracotta">⬇ Télécharger le PDF</a>
               <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(q.contact.email)}&su=${encodeURIComponent(`Votre devis KEMATCH EVENT ${q.reference}`)}&body=${encodeURIComponent(mailBody)}`}
                 target="_blank" rel="noopener noreferrer" className="rounded-full border border-copper/40 px-4 py-2">Gmail</a>
               {q.contact.phone && (
@@ -529,7 +533,7 @@ function QuoteCard({ quote: q, onPatch }: { quote: QuoteRecord; onPatch: (b: Rec
                   className="rounded-full bg-[#25D366] px-4 py-2 text-white">WhatsApp</a>
               )}
             </div>
-            <p className="text-xs text-brown/60">« Enregistrer et envoyer » passe le statut à « Devis envoyé » : le client voit alors ce devis détaillé sur la page de suivi.</p>
+            <p className="text-xs text-brown/60">« Enregistrer et envoyer » passe le statut à « Devis envoyé » : le client voit alors ce devis détaillé sur la page de suivi et peut le télécharger en PDF. Le PDF reprend les lignes <strong>enregistrées</strong> : enregistrez avant de l&apos;exporter, puis joignez-le à votre e-mail ou à votre message WhatsApp.</p>
           </div>
         </div>
       )}

@@ -352,7 +352,7 @@ export const zh: Dictionary = {
   "footer.cookies": "Cookie",
   "footer.delivery": "配送",
   "footer.allergens": "过敏原",
-  "footer.mvp": "v0.8.0 — 课程结业项目「Building Digital Products with Generative AI」。",
+  "footer.mvp": "v0.9.0 — 课程结业项目「Building Digital Products with Generative AI」。",
   "footer.illustrations":
     "产品图片均为示意图，并非实际作品照片。价格及信息以 KEMATCH EVENT 确认为准。",
 
@@ -473,4 +473,6 @@ export const zh: Dictionary = {
   "est.disclaimer": "自动估算仅供参考。KEMATCH EVENT 随后会向您发送详细的正式报价。",
   "est.finalTitle": "您的详细报价",
   "est.finalTotal": "报价总额（含增值税）",
+  "track.downloadPdf": "下载我的报价（PDF）",
+  "err.pdfNotReady": "您的详细报价尚未生成，KEMATCH EVENT 将尽快发送给您。",
 };
