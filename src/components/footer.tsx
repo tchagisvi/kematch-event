@@ -1,15 +1,57 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { useLang } from "./lang-provider";
 
 export function Footer() {
   const { t } = useLang();
   return (
-    <footer className="mt-16 border-t border-copper/20 bg-brown text-ivory">
-      <div className="mx-auto max-w-6xl space-y-1 px-4 py-8 text-sm">
-        <p className="font-serif text-lg">KEMATCH EVENT — {t("hero.slogan")}</p>
-        <p className="text-ivory/80">{t("footer.mvp")}</p>
-        <p className="text-ivory/60">{t("footer.illustrations")}</p>
+    <footer className="mt-20 bg-brown text-ivory">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <div className="flex items-center gap-3">
+            <Image src="/logo/kematch-event-logo.webp" alt="" width={48} height={48} className="h-12 w-12 rounded-full bg-ivory object-cover" />
+            <p className="font-serif text-xl">KEMATCH EVENT</p>
+          </div>
+          <p className="mt-3 text-sm text-ivory/80">{t("footer.tagline")}</p>
+          <p className="mt-1 text-sm italic text-peach">{t("hero.slogan")}</p>
+        </div>
+        <div>
+          <p className="mb-3 font-serif text-lg">{t("footer.explore")}</p>
+          <ul className="space-y-1 text-sm text-ivory/80">
+            <li><Link href="/boutique" className="hover:text-peach">{t("nav.shop")}</Link></li>
+            <li><Link href="/box" className="hover:text-peach">{t("nav.box")}</Link></li>
+            <li><Link href="/gateaux" className="hover:text-peach">{t("nav.cakes")}</Link></li>
+            <li><Link href="/evenements" className="hover:text-peach">{t("nav.events")}</Link></li>
+            <li><Link href="/devis" className="hover:text-peach">{t("nav.quote")}</Link></li>
+          </ul>
+        </div>
+        <div>
+          <p className="mb-3 font-serif text-lg">{t("footer.help")}</p>
+          <ul className="space-y-1 text-sm text-ivory/80">
+            <li><Link href="/suivi" className="hover:text-peach">{t("nav.track")}</Link></li>
+            <li><Link href="/a-propos" className="hover:text-peach">{t("nav.about")}</Link></li>
+            <li><Link href="/contact" className="hover:text-peach">{t("nav.contact")}</Link></li>
+            <li><Link href="/infos/livraison" className="hover:text-peach">{t("footer.delivery")}</Link></li>
+            <li><Link href="/infos/allergenes" className="hover:text-peach">{t("footer.allergens")}</Link></li>
+          </ul>
+        </div>
+        <div>
+          <p className="mb-3 font-serif text-lg">{t("footer.legal")}</p>
+          <ul className="space-y-1 text-sm text-ivory/80">
+            <li><Link href="/infos/mentions-legales" className="hover:text-peach">{t("footer.legal")}</Link></li>
+            <li><Link href="/infos/cgv" className="hover:text-peach">{t("footer.terms")}</Link></li>
+            <li><Link href="/infos/confidentialite" className="hover:text-peach">{t("footer.privacy")}</Link></li>
+            <li><Link href="/infos/cookies" className="hover:text-peach">{t("footer.cookies")}</Link></li>
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-ivory/15">
+        <div className="mx-auto max-w-7xl space-y-1 px-4 py-5 text-xs text-ivory/60">
+          <p>{t("footer.mvp")}</p>
+          <p>{t("footer.illustrations")}</p>
+        </div>
       </div>
     </footer>
   );
