@@ -1,19 +1,39 @@
 @import "tailwindcss";
 
+/* Dark mode is driven by a "dark" class on <html> (toggle in the header). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --k-ivory: #faf7f2;
+  --k-brown: #75452d;
+  --k-card: #ffffff;
+  --k-terracotta: #c93420;
+}
+
+.dark {
+  --k-ivory: #1b1310;
+  --k-brown: #f1dfd1;
+  --k-card: #2a1d18;
+  --k-terracotta: #e2553c;
+  color-scheme: dark;
+}
+
 @theme inline {
-  --color-terracotta: #c93420;
+  --color-terracotta: var(--k-terracotta);
   --color-coral: #f57853;
   --color-copper: #c18a50;
   --color-peach: #f5c5a6;
-  --color-ivory: #faf7f2;
-  --color-brown: #75452d;
+  --color-ivory: var(--k-ivory);
+  --color-brown: var(--k-brown);
+  --color-card: var(--k-card);
   --font-serif: var(--font-playfair), Georgia, serif;
   --font-sans: var(--font-montserrat), Arial, sans-serif;
 }
 
 body {
-  background: #faf7f2;
-  color: #75452d;
+  background: var(--k-ivory);
+  color: var(--k-brown);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 /* Chinese: the brand fonts have no CJK glyphs, use good system fonts instead. */

@@ -31,7 +31,7 @@ export function HomePage() {
               <Link href="/box" className="rounded-full bg-copper px-6 py-3 font-medium text-white hover:bg-brown">
                 {t("hero.ctaOrder")}
               </Link>
-              <Link href="/devis" className="rounded-full border border-terracotta bg-white/60 px-6 py-3 font-medium text-terracotta hover:bg-terracotta hover:text-white">
+              <Link href="/devis" className="rounded-full border border-terracotta bg-card/60 px-6 py-3 font-medium text-terracotta hover:bg-terracotta hover:text-white">
                 {t("hero.ctaQuote")}
               </Link>
             </div>
@@ -43,7 +43,7 @@ export function HomePage() {
               width={1254}
               height={1254}
               priority
-              className="w-full rounded-[2.5rem] mix-blend-multiply"
+              className="w-full rounded-[2.5rem] mix-blend-multiply dark:mix-blend-normal dark:bg-[#FAF7F2]"
             />
           </div>
         </div>
@@ -57,7 +57,7 @@ export function HomePage() {
             <li key={cat}>
               <Link
                 href={`/boutique?categorie=${cat}`}
-                className="flex h-full flex-col items-center rounded-3xl border border-copper/15 bg-white p-5 text-center shadow-sm transition hover:-translate-y-1 hover:border-coral hover:shadow-lg"
+                className="flex h-full flex-col items-center rounded-3xl border border-copper/15 bg-card p-5 text-center shadow-sm transition hover:-translate-y-1 hover:border-coral hover:shadow-lg"
               >
                 <span className="text-4xl" aria-hidden="true">{CATEGORY_EMOJI[cat]}</span>
                 <span className="mt-3 font-serif text-lg text-brown">{t(`cat.${cat}`)}</span>
@@ -104,7 +104,7 @@ export function HomePage() {
           <Link
             key={card.href}
             href={card.href}
-            className="group rounded-3xl border border-copper/20 bg-white p-8 shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
+            className="group rounded-3xl border border-copper/20 bg-card p-8 shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
           >
             <span className="text-5xl" aria-hidden="true">{card.emoji}</span>
             <h3 className="mt-4 font-serif text-2xl text-terracotta">{t(card.title as "home.boxTitle")}</h3>
@@ -115,7 +115,7 @@ export function HomePage() {
       </section>
 
       {/* Why */}
-      <section className="bg-white py-16">
+      <section className="bg-card py-16">
         <div className="mx-auto max-w-7xl px-4">
           <h2 className="text-center font-serif text-4xl text-terracotta">{t("home.whyTitle")}</h2>
           <div className="mt-10 grid gap-8 md:grid-cols-3">

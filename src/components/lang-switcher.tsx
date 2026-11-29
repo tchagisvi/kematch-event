@@ -57,7 +57,7 @@ export function LangSwitcher() {
           setActive(LANGS.indexOf(lang));
           setOpen((v) => !v);
         }}
-        className="flex items-center gap-2 rounded-full border border-copper/40 bg-white px-3 py-2 text-sm hover:border-terracotta"
+        className="flex items-center gap-2 rounded-full border border-copper/40 bg-card px-3 py-2 text-sm hover:border-terracotta"
       >
         <Flag lang={lang} />
         <span className="hidden sm:inline">{LANG_LABELS[lang]}</span>
@@ -67,7 +67,7 @@ export function LangSwitcher() {
         <ul
           role="listbox"
           aria-label={t("lang.label")}
-          className="absolute right-0 z-40 mt-2 w-48 overflow-hidden rounded-2xl border border-copper/20 bg-white py-1 shadow-xl"
+          className="absolute right-0 z-40 mt-2 w-48 overflow-hidden rounded-2xl border border-copper/20 bg-card py-1 shadow-xl"
         >
           {LANGS.map((code, i) => (
             <li key={code} role="presentation">
