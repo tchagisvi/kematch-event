@@ -3,7 +3,7 @@
 > Final project — *Building Digital Products with Generative AI* (EUNICE, Marcos Cobo, 2026)
 > MVP **v0.1.0** · Next.js · deployed on Vercel
 
-**Production URL:** `https://[your-project].vercel.app` ← *replace after the first Vercel deploy*
+**Production URL:** https://kematch-event.vercel.app  ·  **Repository:** https://github.com/tchagisvi/kematch-event
 
 ---
 
@@ -80,7 +80,7 @@ then `npm run dev`.
 - `POST /api/quotes` → `201 { reference, totalCents }` · `422 { errors: { field: i18nKey } }` ·
   `400` malformed JSON · `413` body too large
 
-**Deployment:** Vercel, production branch `main` (framework auto-detected: Next.js).
+**Deployment:** Vercel, production branch `main` (framework auto-detected: Next.js) → https://kematch-event.vercel.app (smoke-tested: pages 200, `/api/health` ok, `/api/quotes` 201 with server-recomputed total, 422 on invalid input).
 Every push to `main` redeploys automatically.
 
 **Folder structure**
