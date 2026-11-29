@@ -3,7 +3,7 @@
 # KEMATCH EVENT — « Moments mémorables ensemble »
 
 > Final project — *Building Digital Products with Generative AI* (EUNICE, Marcos Cobo, 2026)
-> **v0.2.0** · Next.js 16 · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
+> **v0.3.0** · Next.js 16 · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
 
 **Production:** https://kematch-event.vercel.app  ·  **Repository:** https://github.com/tchagisvi/kematch-event
 
@@ -17,11 +17,11 @@ event decoration. Customers used to ask everything by phone/WhatsApp and the own
 prices by hand and lost track of requests.
 
 **One sentence:** an e-commerce and event-quotation platform where customers in Belgium order
-catering or request a tailor-made event quote in their language, and where the owner manages
+catering or request a tailor-made event quote in their language (FR, NL, EN, ES, 中文), and where the owner manages
 every order and request from one dashboard.
 
 - **For whom:** people organising weddings, birthdays, baptisms, baby showers, traditional
-  ceremonies or corporate receptions in Belgium (FR / NL / EN / ES) — and the owner.
+  ceremonies or corporate receptions in Belgium (FR / NL / EN / ES / ZH) — and the owner.
 - **Minimum moment of value:** the customer gets a priced order or a quote reference in minutes,
   and the owner sees it instantly in her dashboard (and on WhatsApp / by email).
 
@@ -39,7 +39,7 @@ All user stories and acceptance criteria: [`docs/user-stories.md`](docs/user-sto
 | **Cart & checkout** (`/panier`, `/commande`) | Products, variants and boxes; delivery zones (Brussels, Brabant, Wallonia, Flanders, free above a threshold) or pickup; Belgian postal code check; date ≥ preparation time; time slot; promo codes (`BIENVENUE10`, `MARIAGE2027`, `KEMATCH20`); minimum order 30 €. **Order stored** with status *pending*, reference `KMO-XXXXXX`. No online payment (on purpose). |
 | **Order tracking** (`/suivi`) | Reference + email → status timeline (pending → confirmed → preparing → ready → delivered → completed). |
 | **Admin** (`/admin`) | Password-protected. KPIs computed from real records (total sales, month revenue, orders, average basket, pending quotes), order status distribution, top products, upcoming events; change order/quote statuses, set the quoted amount, internal note, reply by email/WhatsApp. |
-| **4 languages** | FR (default), EN, NL, ES — 363 UI messages + every product name/description. |
+| **5 languages** | FR (default), EN, NL, ES and Mandarin Chinese (简体中文) — 363 UI messages + every product name/description; language menu with SVG flags (emoji flags don't render on Windows). |
 | **Brand** | Official logo, palette terracotta/coral/copper/peach/ivory/brown, Playfair Display + Montserrat, responsive, keyboard-accessible, reduced-motion support. Legal pages as templates (`/infos/...`). |
 
 **Business rules enforced on the server:** money in integer cents; the browser never decides
@@ -69,7 +69,7 @@ npm ci
 npm run dev            # http://localhost:3000
 npm run lint
 npm run typecheck
-npm test               # 81 Vitest tests (unit + API integration)
+npm test               # 83 Vitest tests (unit + API integration)
 npm run build          # 162 product pages prerendered
 docker compose up --build   # production image on :3000 (health: /api/health)
 ```
@@ -95,7 +95,7 @@ Settings → Environment Variables for the others; every push to `main` redeploy
 src/app/          pages + API route handlers
 src/components/   UI (client components)
 src/lib/          business logic (pure, tested): catalogue, cart, box, checkout, order, quote,
-                  store (Postgres/memory), auth, notify, stats, i18n + messages/{fr,en,nl,es}
+                  store (Postgres/memory), auth, notify, stats, i18n + messages/{fr,en,nl,es,zh}
 tests/            Vitest
 docs/             user stories, product vision
 ```
@@ -117,7 +117,7 @@ execution & inspection → commit*, `feature/*` branches → `develop` (`--no-ff
 
 **Multi-agent work:** while Claude Code wrote the business logic and UI, it delegated two
 independent tasks to sub-agents in parallel: typing the full 162-product catalogue in 4 languages,
-and translating the 363 UI messages. Their output was checked by the type system and by tests
+and translating the 363 UI messages (then again for Chinese in v0.3.0). Their output was checked by the type system and by tests
 (same keys in every language, same placeholders, prices in integer cents, unique ids).
 
 **A real prompt (v0.2):**
@@ -129,7 +129,7 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
 ```
 
 **What went well**
-- Business rules as pure functions in `src/lib/` → 81 tests, including API integration tests
+- Business rules as pure functions in `src/lib/` → 83 tests, including API integration tests
   with an in-memory store (no database needed to test).
 - Shared Zod schemas: the browser shows errors instantly, the server re-validates everything.
 - Tests caught 2 real bugs before deployment: a wrong error message when an order line was invalid,
@@ -149,7 +149,7 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
 
 ## 5. Status and next steps
 
-**Works (v0.2.0):** everything in section 2, 81 passing tests, lint + typecheck + build in CI,
+**Works (v0.3.0):** everything in section 2, 83 passing tests, lint + typecheck + build in CI,
 deployed on Vercel with Neon PostgreSQL.
 
 **Honest limitations**
@@ -160,5 +160,5 @@ deployed on Vercel with Neon PostgreSQL.
 - Rate limiting is in memory per server instance (good enough for this scale, not for a big shop).
 - The admin area is French-only (it is used by the owner).
 
-**Next (v0.3.0):** Stripe test mode with Bancontact and event deposits; product management in
+**Next (v0.4.0):** Stripe test mode with Bancontact and event deposits; product management in
 the admin (prices, photos, allergens); customer accounts with order history; Playwright E2E tests.
