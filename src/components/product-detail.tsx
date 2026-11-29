@@ -51,14 +51,14 @@ export function ProductDetail({ id }: { id: string }) {
           </ul>
 
           {!orderable ? (
-            <div className="mt-6 rounded-2xl border border-copper/30 bg-white p-5">
+            <div className="mt-6 rounded-2xl border border-copper/30 bg-card p-5">
               <p className="text-sm">{t("product.alcoholNotice")}</p>
               <Link href="/devis" className="mt-4 inline-block rounded-full bg-terracotta px-6 py-3 font-medium text-white hover:bg-coral">
                 {t("nav.quote")}
               </Link>
             </div>
           ) : (
-            <div className="mt-6 space-y-4 rounded-2xl border border-copper/20 bg-white p-5">
+            <div className="mt-6 space-y-4 rounded-2xl border border-copper/20 bg-card p-5">
               {product.variants?.length ? (
                 <fieldset>
                   <legend className="mb-2 text-sm font-medium">{t("product.variant")}</legend>

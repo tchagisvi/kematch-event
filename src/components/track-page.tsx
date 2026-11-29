@@ -45,20 +45,20 @@ export function TrackPage() {
   };
 
   const current = order ? FLOW.indexOf(order.status) : -1;
-  const field = "mt-1 w-full rounded-lg border border-copper/40 bg-white px-3 py-2";
+  const field = "mt-1 w-full rounded-lg border border-copper/40 bg-card px-3 py-2";
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-12">
       <h1 className="font-serif text-5xl text-terracotta">{t("track.title")}</h1>
       <p className="mt-2 text-brown/75">{t("track.intro")}</p>
-      <form onSubmit={submit} className="mt-8 grid gap-4 rounded-3xl border border-copper/20 bg-white p-6 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <form onSubmit={submit} className="mt-8 grid gap-4 rounded-3xl border border-copper/20 bg-card p-6 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label className="text-sm font-medium">{t("track.reference")}<input className={field} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="KMO-XXXXXX" /></label>
         <label className="text-sm font-medium">{t("track.email")}<input type="email" className={field} value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <button className="rounded-full bg-terracotta px-6 py-3 font-medium text-white">{t("track.submit")}</button>
       </form>
       {error && <p className="mt-4 text-terracotta" role="alert">{t(error)}</p>}
       {order && (
-        <div className="mt-8 rounded-3xl border border-copper/20 bg-white p-6" data-testid="track-result">
+        <div className="mt-8 rounded-3xl border border-copper/20 bg-card p-6" data-testid="track-result">
           <p className="font-serif text-2xl">{order.reference}</p>
           <p className="mt-1 text-sm text-brown/70">{t("track.date")} : {order.date}</p>
           {order.status === "cancelled" ? (

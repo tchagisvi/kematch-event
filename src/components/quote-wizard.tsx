@@ -5,13 +5,14 @@ import { useEffect, useState } from "react";
 import { clearDraft, readDraft, writeDraft, type QuoteDraft } from "@/lib/draft";
 import { formatEUR } from "@/lib/money";
 import { whatsappUrl } from "@/lib/notify";
-import { BUDGETS, EVENT_TYPES, MIN_DAYS_AHEAD, PACKAGES, SERVICES, makeQuoteSchema } from "@/lib/quote";
+import { BUDGETS, EVENT_TYPES, MIN_DAYS_AHEAD, PACKAGES, SERVICES, makeQuoteSchema, type PackageId } from "@/lib/quote";
 import { isoDatePlusDays, toFieldErrors, type FieldErrors } from "@/lib/validation";
 import { useCart } from "./cart-provider";
+import { EmailOptions } from "./email-options";
+import { PackageDetails } from "./events-page";
 import { useLang } from "./lang-provider";
 
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
-const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
 
 const STEP_FIELDS: string[][] = [
   ["eventType", "eventDate", "guests", "location", "budget"],
@@ -119,7 +120,7 @@ export function QuoteWizard() {
     }
   };
 
-  const field = "mt-1 w-full rounded-lg border border-copper/40 bg-white px-3 py-2 focus:border-terracotta focus:outline-none";
+  const field = "mt-1 w-full rounded-lg border border-copper/40 bg-card px-3 py-2 focus:border-terracotta focus:outline-none";
   const err = (name: string) =>
     errors[name] ? <p id={`${name}-error`} className="mt-1 text-sm text-terracotta">{t(errors[name])}</p> : null;
   const set = (key: keyof typeof EMPTY, value: unknown) => setForm((f) => ({ ...f, [key]: value }));
@@ -127,7 +128,7 @@ export function QuoteWizard() {
 
   if (success) {
     return (
-      <div role="status" className="mx-auto max-w-2xl rounded-3xl border border-copper/30 bg-white p-10 text-center shadow-sm">
+      <div role="status" className="mx-auto max-w-2xl rounded-3xl border border-copper/30 bg-card p-10 text-center shadow-sm">
         <p className="text-6xl" aria-hidden="true">🎉</p>
         <h2 className="mt-4 font-serif text-3xl text-terracotta">{t("quote.successTitle")}</h2>
         <p className="mt-3 text-lg" data-testid="quote-success">{t("quote.successText", { ref: success.reference })}</p>
@@ -137,11 +138,8 @@ export function QuoteWizard() {
             className="rounded-full bg-[#25D366] px-6 py-3 font-medium text-white hover:brightness-95">
             💬 {t("quote.whatsapp")}
           </a>
-          <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`KEMATCH EVENT — ${success.reference}`)}&body=${encodeURIComponent(success.summary)}`}
-            className="rounded-full border border-terracotta px-6 py-3 font-medium text-terracotta">
-            ✉️ {t("quote.emailCopy")}
-          </a>
         </div>
+        <EmailOptions subject={`KEMATCH EVENT — ${success.reference}`} body={success.summary} />
         <button onClick={() => { setSuccess(null); setForm(EMPTY); setStep(0); setDraft({}); }} className="mt-6 text-sm text-terracotta underline">
           {t("quote.newRequest")}
         </button>
@@ -162,7 +160,7 @@ export function QuoteWizard() {
         ))}
       </ol>
 
-      <div className="space-y-5 rounded-3xl border border-copper/20 bg-white p-6 shadow-sm sm:p-8">
+      <div className="space-y-5 rounded-3xl border border-copper/20 bg-card p-6 shadow-sm sm:p-8">
         {step === 0 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-medium">
@@ -221,6 +219,15 @@ export function QuoteWizard() {
                 {PACKAGES.map((p) => <option key={p} value={p}>{t(`package.${p}`)}</option>)}
               </select>
             </label>
+            {form.packageId ? (
+              <div className="rounded-2xl border border-coral/40 bg-coral/5 p-4">
+                <p className="font-serif text-lg text-terracotta">{t(`package.${form.packageId as PackageId}`)}</p>
+                <PackageDetails id={form.packageId as PackageId} compact />
+                <Link href="/evenements" className="mt-2 inline-block text-xs text-terracotta underline">{t("events.compare")} →</Link>
+              </div>
+            ) : (
+              <Link href="/evenements" className="text-xs text-terracotta underline">{t("events.compare")} →</Link>
+            )}
             <div className="rounded-xl border border-dashed border-copper/40 p-3 text-sm">
               {draft.cake ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">

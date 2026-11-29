@@ -15,7 +15,7 @@ export function ProductCard({ product }: { product: Product }) {
   const inCart = lines.find((l) => l.kind === "product" && l.productId === product.id);
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-copper/15 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
+    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-copper/15 bg-card shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
       <Link href={`/produits/${product.id}`} aria-label={product.name[lang]}>
         <ProductVisual product={product} />
       </Link>
