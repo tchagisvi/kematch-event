@@ -56,6 +56,32 @@ describe("public API", () => {
   });
 });
 
+describe("tracking a quote request", () => {
+  it("finds a KME- quote with the right email, shows the quoted amount only once quoted", async () => {
+    const { reference, summary } = await (await postQuote(json(futureQuote))).json();
+    // readable French labels in the WhatsApp/email summary
+    expect(summary).toContain("Mariage");
+    expect(summary).toContain("KEMATCH Prestige");
+    expect(summary).not.toContain("wedding");
+
+    const res = await track(json({ reference: reference.toLowerCase(), email: "awa@example.com" }));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.kind).toBe("quote");
+    expect(body.quote).toMatchObject({ reference, status: "pending", guests: 120 });
+    expect(body.quote).not.toHaveProperty("contact");
+    expect(body.quote.quotedCents).toBeUndefined();
+
+    const cookie = { cookie: `kme_admin=${createSessionToken()}` };
+    await adminPatch(json({ type: "quote", reference, status: "quoted", quotedCents: 350000, adminNote: "secret" }, cookie));
+    const after = await (await track(json({ reference, email: "awa@example.com" }))).json();
+    expect(after.quote).toMatchObject({ status: "quoted", quotedCents: 350000 });
+    expect(after.quote).not.toHaveProperty("adminNote");
+
+    expect((await track(json({ reference, email: "other@example.com" }))).status).toBe(404);
+  });
+});
+
 describe("admin API", () => {
   it("refuses data without a session", async () => {
     expect((await adminData(new Request("http://localhost/api/admin/data"))).status).toBe(401);

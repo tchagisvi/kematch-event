@@ -10,6 +10,7 @@ export interface Store {
   kind: "postgres" | "memory";
   saveQuote(quote: QuoteRecord): Promise<void>;
   listQuotes(): Promise<QuoteRecord[]>;
+  findQuote(reference: string): Promise<QuoteRecord | undefined>;
   updateQuote(
     reference: string,
     patch: { status?: QuoteStatus; quotedCents?: number | null; adminNote?: string },
@@ -31,6 +32,10 @@ export function createMemoryStore(): Store {
     },
     async listQuotes() {
       return [...quotes.values()].map((q) => structuredClone(q)).sort(newestFirst);
+    },
+    async findQuote(reference) {
+      const quote = quotes.get(reference);
+      return quote && structuredClone(quote);
     },
     async updateQuote(reference, patch) {
       const quote = quotes.get(reference);
@@ -104,6 +109,11 @@ function createPostgresStore(url: string): Store {
       await ensureSchema();
       const rows = await sql`SELECT data FROM quotes ORDER BY created_at DESC LIMIT 500`;
       return rows.map((r) => r.data as QuoteRecord);
+    },
+    async findQuote(reference) {
+      await ensureSchema();
+      const rows = await sql`SELECT data FROM quotes WHERE reference = ${reference}`;
+      return rows.length ? (rows[0].data as QuoteRecord) : undefined;
     },
     async updateQuote(reference, patch) {
       await ensureSchema();

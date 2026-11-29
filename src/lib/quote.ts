@@ -115,6 +115,20 @@ export interface QuoteRecord extends Omit<QuoteData, "items"> {
 
 export type QuoteResult = { ok: true; quote: QuoteRecord } | { ok: false; errors: FieldErrors };
 
+/** Public view of a quote for the tracking page (no contact details, no internal note). */
+export function publicQuoteView(q: QuoteRecord) {
+  return {
+    reference: q.reference,
+    status: q.status,
+    createdAt: q.createdAt,
+    eventType: q.eventType,
+    eventDate: q.eventDate,
+    guests: q.guests,
+    packageId: q.packageId,
+    quotedCents: q.status === "quoted" || q.status === "accepted" ? q.quotedCents : undefined,
+  };
+}
+
 /** Validates a quote request and recomputes the estimate from the catalogue (browser prices are never used). */
 export function processQuote(input: unknown, now: Date = new Date()): QuoteResult {
   const parsed = makeQuoteSchema(now).safeParse(input);
