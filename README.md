@@ -3,7 +3,7 @@
 # KEMATCH EVENT — « Moments mémorables ensemble »
 
 > Final project — *Building Digital Products with Generative AI* (EUNICE, Marcos Cobo, 2026)
-> **v0.7.0** · Next.js 16 · Docker Compose · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
+> **v0.8.0** · Next.js 16 · Docker Compose · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
 
 **Production:** https://kematch-event.vercel.app  ·  **Repository:** https://github.com/tchagisvi/kematch-event
 
@@ -36,6 +36,7 @@ All user stories and acceptance criteria: [`docs/user-stories.md`](docs/user-sto
 | **Cake configurator** (`/gateaux`) | Wedding / layer / birthday / baptism / number / bento / corporate cake: servings, tiers (live preview), up to 3 flavours, filling, frosting, colours, style, flowers, inscription → sent into the quote. |
 | **Events** (`/evenements`) | How it works in 4 steps; 4 packages (Essentielle, Élégance, Prestige, Royal Signature), each with its target events and guest range and a detailed list of what is included; **comparison table** (13 services × 4 packages); 10 services → pre-filled quote. The selected package is also explained inside the quote form. |
 | **Quote request** (`/devis`) | 4-step form (event → services → contact → summary), **stored in PostgreSQL**, reference `KME-XXXXXX`, then one click to send it on **WhatsApp** (pre-filled message) or by email via **Gmail, Outlook, the mail app or copy-to-clipboard** (a plain `mailto:` link does nothing on PCs without a configured mail app). Owner notified by email if Resend is configured. |
+| **Quote estimate & detailed quote** | While filling in the quote form, the customer sees a **live, itemised estimate in euros** (package × guests, each service, cake priced by servings / tiers / frosting / flowers / style, set-up, delivery, catalogue items; services already in a package shown as "included"), with a total, an indicative range and the 30 % deposit. The server recomputes and stores it. In the admin, the estimate pre-fills an **editable quote**: change any amount, add lines (labour, transport, equipment…), the total is recomputed by the server; "Save and send" makes the **detailed quote** visible to the customer on the tracking page. All demo prices live in `src/lib/estimate.ts`. |
 | **Cart & checkout** (`/panier`, `/commande`) | Products, variants and boxes; delivery zones (Brussels, Brabant, Wallonia, Flanders, free above a threshold) or pickup; Belgian postal code check; date ≥ preparation time; time slot; promo codes (`BIENVENUE10`, `MARIAGE2027`, `KEMATCH20`); minimum order 30 €. **Order stored** with status *pending*, reference `KMO-XXXXXX`. No online payment (on purpose). |
 | **Tracking** (`/suivi`) | Order (`KMO-`) or quote request (`KME-`) + email → status timeline (order: pending → confirmed → preparing → ready → delivered → completed; quote: received → under review → quote sent → accepted, with the quoted amount). |
 | **Admin** (`/admin`, ⚙️ button in the header and link in the footer) | Password-protected (show/hide password eye). **History of the last 6 months** (bar charts: revenue, orders, quote requests + monthly table), quote acceptance rate. Status changes are applied instantly on screen, confirmed by a toast and rolled back if the server refuses; "Refresh" shows the time of the last update. KPIs computed from real records (total sales, month revenue, orders, average basket, pending quotes), order status distribution, top products, upcoming events; change order/quote statuses, set the quoted amount, internal note, reply by email/WhatsApp. |
@@ -72,7 +73,7 @@ npm ci
 npm run dev            # http://localhost:3000
 npm run lint
 npm run typecheck
-npm test               # 101 Vitest tests (unit + API integration)
+npm test               # 108 Vitest tests (unit + API integration)
 npm run build          # 162 product pages prerendered
 docker compose up --build   # website + PostgreSQL in Docker → http://localhost:3000
 ```
@@ -160,7 +161,7 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
 ```
 
 **What went well**
-- Business rules as pure functions in `src/lib/` → 101 tests, including API integration tests
+- Business rules as pure functions in `src/lib/` → 108 tests, including API integration tests
   with an in-memory store (no database needed to test).
 - Shared Zod schemas: the browser shows errors instantly, the server re-validates everything.
 - Tests caught 2 real bugs before deployment: a wrong error message when an order line was invalid,
@@ -182,7 +183,7 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
 
 ## 5. Status and next steps
 
-**Works (v0.7.0):** everything in section 2, 101 passing tests, lint + typecheck + build in CI,
+**Works (v0.8.0):** everything in section 2, 108 passing tests, lint + typecheck + build in CI,
 deployed on Vercel with Neon PostgreSQL, and runnable anywhere with `docker compose up --build`
 (website + PostgreSQL containers, verified end to end).
 

@@ -33,6 +33,7 @@ export async function POST(request: Request) {
     {
       reference: result.quote.reference,
       estimatedCents: result.quote.estimatedCents,
+      estimate: result.quote.estimate,
       summary: quoteSummary(result.quote),
       emailed,
     },

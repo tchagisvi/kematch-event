@@ -352,7 +352,7 @@ export const nl: Dictionary = {
   "footer.cookies": "Cookies",
   "footer.delivery": "Levering",
   "footer.allergens": "Allergenen",
-  "footer.mvp": "v0.7.0 — eindproject van de cursus ‘Building Digital Products with Generative AI’.",
+  "footer.mvp": "v0.8.0 — eindproject van de cursus ‘Building Digital Products with Generative AI’.",
   "footer.illustrations":
     "De productbeelden zijn illustraties, geen foto's van echte realisaties. Prijzen en informatie te valideren door KEMATCH EVENT.",
 
@@ -459,4 +459,18 @@ export const nl: Dictionary = {
   "err.consent": "Vink dit vakje aan zodat wij u kunnen antwoorden.",
   "social.show": "Onze sociale netwerken tonen",
   "social.hide": "Onze sociale netwerken verbergen",
+  "est.title": "Raming van uw offerte",
+  "est.empty": "Vul het aantal gasten in en kies een formule of diensten om de raming in euro te zien.",
+  "est.cake": "Taart",
+  "est.cakeExtra": "Extra verdiepingen van de taart",
+  "est.catalogue": "Artikelen uit uw selectie",
+  "est.installation": "Opstelling ter plaatse",
+  "est.logistics": "Levering en logistiek",
+  "est.included": "Inbegrepen in de formule",
+  "est.total": "Geraamd totaal (incl. btw)",
+  "est.range": "Indicatieve vork: {low} – {high}",
+  "est.deposit": "Voorschot bij reservering ({p} %): {amount}",
+  "est.disclaimer": "Automatische, indicatieve raming. KEMATCH EVENT stuurt u daarna een gedetailleerde, bevestigde offerte.",
+  "est.finalTitle": "Uw gedetailleerde offerte",
+  "est.finalTotal": "Totaal van de offerte (incl. btw)",
 };
