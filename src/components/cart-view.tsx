@@ -78,7 +78,8 @@ export function CartView({ readOnly = false }: { readOnly?: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-copper/20 p-4">
         <p className="text-sm text-brown/70">{t("cart.note")}</p>
         <p className="text-xl">
-          {t("cart.total")} :{" "}
+          {t("cart.total")}
+          {lang === "fr" ? " : " : ": "}
           <strong className="text-terracotta" data-testid="cart-total">
             {formatEUR(totalCents, lang)}
           </strong>

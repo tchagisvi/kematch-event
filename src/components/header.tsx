@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCart } from "./cart-provider";
 import { useLang } from "./lang-provider";
+import { LangSwitcher } from "./lang-switcher";
 
 export function Header() {
   const { t } = useLang();
@@ -33,6 +34,7 @@ export function Header() {
           <Link href="/devis" className="rounded-full bg-terracotta px-4 py-2 text-white hover:bg-coral">
             {t("nav.quote")}
           </Link>
+          <LangSwitcher />
         </nav>
       </div>
     </header>
