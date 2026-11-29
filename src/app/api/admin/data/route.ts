@@ -10,7 +10,10 @@ export async function GET(request: Request) {
   if (!isAdminRequest(request)) return unauthorized();
   const store = getStore();
   const [orders, quotes] = await Promise.all([store.listOrders(), store.listQuotes()]);
-  return Response.json({ orders, quotes, stats: computeStats(orders, quotes), storage: store.kind });
+  return Response.json(
+    { orders, quotes, stats: computeStats(orders, quotes), storage: store.kind },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 /**

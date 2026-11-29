@@ -35,6 +35,7 @@ export function Footer() {
             <li><Link href="/contact" className="hover:text-peach">{t("nav.contact")}</Link></li>
             <li><Link href="/infos/livraison" className="hover:text-peach">{t("footer.delivery")}</Link></li>
             <li><Link href="/infos/allergenes" className="hover:text-peach">{t("footer.allergens")}</Link></li>
+            <li><Link href="/admin" className="hover:text-peach">⚙️ {t("nav.admin")}</Link></li>
           </ul>
         </div>
         <div>

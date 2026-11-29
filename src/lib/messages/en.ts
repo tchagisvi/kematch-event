@@ -352,7 +352,7 @@ export const en: Dictionary = {
   "footer.cookies": "Cookies",
   "footer.delivery": "Delivery",
   "footer.allergens": "Allergens",
-  "footer.mvp": "v0.4.1 — end-of-course project “Building Digital Products with Generative AI”.",
+  "footer.mvp": "v0.5.0 — end-of-course project “Building Digital Products with Generative AI”.",
   "footer.illustrations":
     "Product visuals are illustrations, not photos of actual creations. Prices and information to be validated by KEMATCH EVENT.",
 
@@ -430,4 +430,5 @@ export const en: Dictionary = {
   "quoteStatus.accepted": "Accepted",
   "quoteStatus.rejected": "Declined",
   "quoteStatus.cancelled": "Cancelled",
+  "nav.admin": "Admin area",
 };
