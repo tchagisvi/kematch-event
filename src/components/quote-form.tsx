@@ -98,18 +98,18 @@ export function QuoteForm() {
       `${t("quote.location")}: ${success.form.location}`,
       "",
       `${t("quote.selection")}:`,
-      ...lines.map((l) => `- ${getProduct(l.productId)?.name[lang]} Ã— ${l.qty}`),
+      ...lines.map((l) => `- ${getProduct(l.productId)?.name[lang]} × ${l.qty}`),
       `${t("cart.total")}: ${total}`,
       "",
       success.form.message,
     ].join("\n");
     const mailto = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-      `KEMATCH EVENT â€” ${success.reference}`,
+      `KEMATCH EVENT — ${success.reference}`,
     )}&body=${encodeURIComponent(body)}`;
 
     return (
       <div role="status" className="rounded-2xl border border-copper/30 bg-white p-8 text-center">
-        <p className="text-5xl" aria-hidden="true">ðŸŽ‰</p>
+        <p className="text-5xl" aria-hidden="true">🎉</p>
         <h2 className="mt-4 font-serif text-3xl text-terracotta">{t("quote.successTitle")}</h2>
         <p className="mt-3" data-testid="quote-success">
           {t("quote.successText", { ref: success.reference, total })}
@@ -176,7 +176,7 @@ export function QuoteForm() {
           <label className="block text-sm font-medium">
             {t("quote.eventType")}
             <select className={field} value={form.eventType} onChange={set("eventType")} {...aria("eventType")}>
-              <option value="">â€”</option>
+              <option value="">—</option>
               {EVENT_TYPES.map((type) => (
                 <option key={type} value={type}>
                   {t(`event.${type}`)}
