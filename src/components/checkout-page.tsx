@@ -9,6 +9,7 @@ import { TIME_SLOTS } from "@/lib/order";
 import { isoDatePlusDays, type FieldErrors } from "@/lib/validation";
 import { CartLines } from "./cart-lines";
 import { useCart } from "./cart-provider";
+import { EmailOptions } from "./email-options";
 import { useLang } from "./lang-provider";
 
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
@@ -37,7 +38,7 @@ export function CheckoutPage() {
 
   const totals = useMemo(() => computeTotals(lines, zone, promoCode), [lines, zone, promoCode]);
   const minDate = today ? isoDatePlusDays(today, leadTimeDays(lines)) : undefined;
-  const field = "mt-1 w-full rounded-lg border border-copper/40 bg-white px-3 py-2 focus:border-terracotta focus:outline-none";
+  const field = "mt-1 w-full rounded-lg border border-copper/40 bg-card px-3 py-2 focus:border-terracotta focus:outline-none";
   const err = (name: string) => (errors[name] ? <p className="mt-1 text-sm text-terracotta">{t(errors[name])}</p> : null);
 
   const submit = async (e: React.FormEvent) => {
@@ -67,7 +68,7 @@ export function CheckoutPage() {
   if (done) {
     return (
       <section className="mx-auto max-w-2xl px-4 py-16">
-        <div role="status" className="rounded-3xl border border-copper/30 bg-white p-10 text-center shadow-sm">
+        <div role="status" className="rounded-3xl border border-copper/30 bg-card p-10 text-center shadow-sm">
           <p className="text-6xl" aria-hidden="true">🥂</p>
           <h1 className="mt-4 font-serif text-3xl text-terracotta">{t("checkout.successTitle")}</h1>
           <p className="mt-3 text-lg" data-testid="order-success">
@@ -80,6 +81,7 @@ export function CheckoutPage() {
               💬 {t("quote.whatsapp")}
             </a>
           </div>
+          <EmailOptions subject={`KEMATCH EVENT — ${done.reference}`} body={done.summary} />
         </div>
       </section>
     );
@@ -99,7 +101,7 @@ export function CheckoutPage() {
       <h1 className="mb-8 font-serif text-5xl text-terracotta">{t("checkout.title")}</h1>
       <form onSubmit={submit} noValidate className="grid gap-8 lg:grid-cols-[1fr_400px]">
         <div className="space-y-6">
-          <fieldset className="rounded-3xl border border-copper/20 bg-white p-6">
+          <fieldset className="rounded-3xl border border-copper/20 bg-card p-6">
             <legend className="px-2 font-serif text-xl">{t("checkout.contact")}</legend>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium sm:col-span-2">{t("quote.name")}<input className={field} autoComplete="name" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} />{err("customer.name")}</label>
@@ -108,7 +110,7 @@ export function CheckoutPage() {
             </div>
           </fieldset>
 
-          <fieldset className="rounded-3xl border border-copper/20 bg-white p-6">
+          <fieldset className="rounded-3xl border border-copper/20 bg-card p-6">
             <legend className="px-2 font-serif text-xl">{t("checkout.fulfillment")}</legend>
             <div className="grid gap-2">
               {ZONES.map((z) => {
@@ -155,7 +157,7 @@ export function CheckoutPage() {
           </fieldset>
         </div>
 
-        <aside className="h-fit space-y-4 rounded-3xl border border-copper/20 bg-white p-6 shadow-sm lg:sticky lg:top-24">
+        <aside className="h-fit space-y-4 rounded-3xl border border-copper/20 bg-card p-6 shadow-sm lg:sticky lg:top-24">
           <p className="font-serif text-2xl text-terracotta">{t("checkout.summary")}</p>
           <div className="max-h-72 overflow-auto"><CartLines readOnly /></div>
           <div className="flex gap-2">
