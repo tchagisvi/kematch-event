@@ -30,7 +30,17 @@ export function quoteSummary(q: QuoteRecord): string {
       ? `Gâteau : ${fr(`cakeType.${q.cake.type}`)}, ${q.cake.servings} parts, ${q.cake.tiers} étage(s), ${q.cake.flavors.map((f) => fr(`flavor.${f}`)).join(" / ")}, ${fr(`frosting.${q.cake.frosting}`)}, style ${fr(`style.${q.cake.style}`).toLowerCase()}${q.cake.flowers ? ", avec fleurs" : ""}${q.cake.filling ? `, garniture : ${q.cake.filling}` : ""}${q.cake.colors ? `, couleurs : ${q.cake.colors}` : ""}${q.cake.inscription ? `, inscription « ${q.cake.inscription} »` : ""}`
       : "",
     ...q.items.map((l) => `- ${l.label} × ${l.qty}`),
-    q.estimatedCents ? `Estimation catalogue : ${formatEUR(q.estimatedCents)}` : "",
+    ...(q.estimate && q.estimate.totalCents > 0
+      ? [
+          "",
+          "Estimation détaillée :",
+          ...q.estimate.lines.map(
+            (l) => `- ${l.labelKey ? fr(l.labelKey) : l.label}${l.detail ? ` (${l.detail})` : ""} : ${l.included ? "inclus" : formatEUR(l.amountCents)}`,
+          ),
+          `Total estimé : ${formatEUR(q.estimate.totalCents)} (fourchette ${formatEUR(q.estimate.lowCents)} – ${formatEUR(q.estimate.highCents)})`,
+          "",
+        ]
+      : []),
     q.message ? `Message : ${q.message}` : "",
   ]
     .filter(Boolean)

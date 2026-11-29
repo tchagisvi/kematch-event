@@ -1,5 +1,17 @@
 import { isAdminRequest, unauthorized } from "@/lib/auth";
 import { MESSAGE_STATUSES, type MessageStatus } from "@/lib/contact";
+import { sumLines, type QuoteLine } from "@/lib/estimate";
+import { z } from "zod";
+
+const quoteLinesSchema = z
+  .array(
+    z.object({
+      label: z.string().trim().min(1).max(120),
+      detail: z.string().trim().max(200).optional(),
+      amountCents: z.number().int().min(0).max(10_000_000),
+    }),
+  )
+  .max(40);
 import { readJson } from "@/lib/http";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/order";
 import { QUOTE_STATUSES, type QuoteStatus } from "@/lib/quote";
@@ -59,10 +71,19 @@ export async function PATCH(request: Request) {
       return Response.json({ error: "invalid" }, { status: 422 });
     }
     const adminNote = typeof body.adminNote === "string" ? body.adminNote.slice(0, 1000) : undefined;
+
+    // Detailed quote lines: when sent, the quoted amount is ALWAYS their sum (computed here).
+    let quoteLines: QuoteLine[] | undefined;
+    if (body.lines !== undefined) {
+      const parsed = quoteLinesSchema.safeParse(body.lines);
+      if (!parsed.success) return Response.json({ error: "invalid" }, { status: 422 });
+      quoteLines = parsed.data;
+    }
     const quote = await store.updateQuote(body.reference, {
       status,
-      quotedCents: quotedCents as number | null | undefined,
+      quotedCents: quoteLines ? sumLines(quoteLines) : (quotedCents as number | null | undefined),
       adminNote,
+      quoteLines,
     });
     return quote ? Response.json({ quote }) : Response.json({ error: "not_found" }, { status: 404 });
   }

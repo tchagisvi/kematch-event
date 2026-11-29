@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { cartTotalCents, isValidLine, type CartLine } from "./cart";
 import { snapshotLines, type LineSnapshot } from "./checkout";
+import { estimateQuote, type Estimate, type QuoteLine } from "./estimate";
 import {
   cartLineSchema,
   contactSchema,
@@ -46,6 +47,7 @@ export const PACKAGES = ["essentielle", "elegance", "prestige", "royal"] as cons
 export type PackageId = (typeof PACKAGES)[number];
 
 export const CAKE_TYPES = ["wedding", "layer", "birthday", "baptism", "number", "bento", "corporate"] as const;
+export type CakeType = (typeof CAKE_TYPES)[number];
 export const CAKE_FLAVORS = [
   "vanilla",
   "chocolate",
@@ -108,9 +110,32 @@ export interface QuoteRecord extends Omit<QuoteData, "items"> {
   items: LineSnapshot[];
   /** Indicative total of the selected catalogue items (cents). Complex services are priced manually. */
   estimatedCents: number;
+  /** Detailed automatic estimate computed from the request (see estimate.ts). */
+  estimate?: Estimate;
+  /** Final detailed quote written by KEMATCH in the admin (lines + total). */
+  quoteLines?: QuoteLine[];
   /** Amount quoted by KEMATCH (cents), set from the admin dashboard. */
   quotedCents?: number;
   adminNote?: string;
+}
+
+/** Estimate from validated quote data (server) or from the form state (browser). */
+export function estimateFromQuote(data: {
+  guests: number;
+  packageId?: PackageId;
+  services: Service[];
+  installation: boolean;
+  cake?: { type: CakeType; servings: number; tiers: number; frosting: string; style: string; flowers?: boolean };
+  catalogueCents: number;
+}): Estimate {
+  return estimateQuote({
+    guests: data.guests,
+    packageId: data.packageId,
+    services: data.services,
+    installation: data.installation,
+    cake: data.cake ? { ...data.cake, flowers: Boolean(data.cake.flowers) } : undefined,
+    catalogueCents: data.catalogueCents,
+  });
 }
 
 export type QuoteResult = { ok: true; quote: QuoteRecord } | { ok: false; errors: FieldErrors };
@@ -126,6 +151,8 @@ export function publicQuoteView(q: QuoteRecord) {
     guests: q.guests,
     packageId: q.packageId,
     quotedCents: q.status === "quoted" || q.status === "accepted" ? q.quotedCents : undefined,
+    quoteLines: q.status === "quoted" || q.status === "accepted" ? q.quoteLines : undefined,
+    estimate: q.estimate,
   };
 }
 
@@ -150,6 +177,7 @@ export function processQuote(input: unknown, now: Date = new Date()): QuoteResul
       status: "pending",
       items: snapshotLines(lines),
       estimatedCents: cartTotalCents(lines),
+      estimate: estimateFromQuote({ ...rest, catalogueCents: cartTotalCents(lines) }),
     },
   };
 }
