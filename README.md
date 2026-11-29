@@ -162,7 +162,8 @@ Follow CLAUDE.md, don't add anything that is not in the criteria, and write the 
 
 **Works (v0.1.0):** catalogue + filter, selection with minimums and total, quote request with
 double validation and server-computed total, email hand-off, 4 languages, responsive (mobile
-tested), Docker image, DevContainer, CI, 49 passing tests, Vercel deployment from `main`.
+tested), Dockerfile (the standalone server it runs was verified with Node; the image itself
+was not built on my machine because Docker Desktop was not running), DevContainer, CI, 49 passing tests, Vercel deployment from `main`.
 
 **Known limitations (honest):**
 - Quote requests are **not stored on the server**: the customer sends them by email from the
