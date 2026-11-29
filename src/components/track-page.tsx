@@ -8,6 +8,8 @@ import type { OrderStatus } from "@/lib/order";
 import type { EventType, PackageId, QuoteStatus } from "@/lib/quote";
 import { whatsappUrl } from "@/lib/notify";
 import { WHATSAPP_NUMBER } from "@/lib/social";
+import type { Estimate, QuoteLine } from "@/lib/estimate";
+import { EstimateView, FinalQuoteView } from "./estimate-view";
 import { useLang } from "./lang-provider";
 import { SocialIcon } from "./social-icon";
 
@@ -27,6 +29,8 @@ interface PublicQuote {
   guests: number;
   packageId?: PackageId;
   quotedCents?: number;
+  quoteLines?: QuoteLine[];
+  estimate?: Estimate;
 }
 
 type Result = { kind: "order"; order: PublicOrder } | { kind: "quote"; quote: PublicQuote };
@@ -122,11 +126,15 @@ export function TrackPage() {
           ) : (
             <Steps flow={QUOTE_FLOW} current={result.quote.status} label={(s) => t(`quoteStatus.${s}`)} />
           )}
-          {result.quote.quotedCents !== undefined && (
-            <p className="mt-6 border-t border-copper/15 pt-4 text-lg">
-              {t("track.quotedAmount", { amount: formatEUR(result.quote.quotedCents, lang) })}
-            </p>
-          )}
+          <div className="mt-6">
+            {result.quote.quoteLines?.length && result.quote.quotedCents !== undefined ? (
+              <FinalQuoteView lines={result.quote.quoteLines} totalCents={result.quote.quotedCents} />
+            ) : result.quote.quotedCents !== undefined ? (
+              <p className="border-t border-copper/15 pt-4 text-lg">{t("track.quotedAmount", { amount: formatEUR(result.quote.quotedCents, lang) })}</p>
+            ) : result.quote.estimate ? (
+              <EstimateView estimate={result.quote.estimate} />
+            ) : null}
+          </div>
           <p className="mt-4 text-sm text-brown/70">{t("track.quoteHelp")}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <a href={whatsappUrl(WHATSAPP_NUMBER, `${t("whatsapp.prefill")} (${result.quote.reference})`)} target="_blank" rel="noopener noreferrer"

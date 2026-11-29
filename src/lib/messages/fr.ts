@@ -350,7 +350,7 @@ export const fr = {
   "footer.cookies": "Cookies",
   "footer.delivery": "Livraison",
   "footer.allergens": "Allergènes",
-  "footer.mvp": "v0.7.0 — projet de fin de cours « Building Digital Products with Generative AI ».",
+  "footer.mvp": "v0.8.0 — projet de fin de cours « Building Digital Products with Generative AI ».",
   "footer.illustrations":
     "Les visuels produits sont des illustrations, pas des photos de réalisations. Prix et informations à valider par KEMATCH EVENT.",
 
@@ -457,6 +457,20 @@ export const fr = {
   "err.consent": "Merci de cocher cette case pour que nous puissions vous répondre.",
   "social.show": "Afficher nos réseaux sociaux",
   "social.hide": "Masquer nos réseaux sociaux",
+  "est.title": "Estimation de votre devis",
+  "est.empty": "Indiquez le nombre d'invités et choisissez une formule ou des prestations pour voir l'estimation chiffrée.",
+  "est.cake": "Gâteau",
+  "est.cakeExtra": "Étages supplémentaires du gâteau",
+  "est.catalogue": "Articles de votre sélection",
+  "est.installation": "Installation sur place",
+  "est.logistics": "Livraison et logistique",
+  "est.included": "Inclus dans la formule",
+  "est.total": "Total estimé (TVA comprise)",
+  "est.range": "Fourchette indicative : {low} – {high}",
+  "est.deposit": "Acompte à la réservation ({p} %) : {amount}",
+  "est.disclaimer": "Estimation automatique à titre indicatif. KEMATCH EVENT vous envoie ensuite un devis détaillé et confirmé.",
+  "est.finalTitle": "Votre devis détaillé",
+  "est.finalTotal": "Total du devis (TVA comprise)",
 } as const;
 
 export type MessageKey = keyof typeof fr;
