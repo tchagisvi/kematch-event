@@ -3,11 +3,13 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { Product } from "@/lib/catalogue";
 import {
+  addBox,
   addItem,
   cartTotalCents,
   removeItem,
   sanitizeCart,
   setQty,
+  type BoxLine,
   type CartLine,
 } from "@/lib/cart";
 
@@ -16,9 +18,11 @@ const STORAGE_KEY = "kematch.cart";
 interface CartContextValue {
   lines: CartLine[];
   totalCents: number;
-  add: (product: Product) => void;
-  update: (productId: string, qty: number) => void;
-  remove: (productId: string) => void;
+  loaded: boolean;
+  add: (product: Product, variantId?: string, qty?: number) => void;
+  addBox: (box: Omit<BoxLine, "kind" | "qty">) => void;
+  update: (key: string, qty: number) => void;
+  remove: (key: string) => void;
   clear: () => void;
 }
 
@@ -42,20 +46,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (loaded) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
   }, [lines, loaded]);
 
-  const add = useCallback((product: Product) => setLines((prev) => addItem(prev, product)), []);
-  const update = useCallback(
-    (productId: string, qty: number) => setLines((prev) => setQty(prev, productId, qty)),
+  const add = useCallback(
+    (product: Product, variantId?: string, qty?: number) =>
+      setLines((prev) => addItem(prev, product, variantId, qty)),
     [],
   );
-  const remove = useCallback(
-    (productId: string) => setLines((prev) => removeItem(prev, productId)),
+  const addBoxLine = useCallback(
+    (box: Omit<BoxLine, "kind" | "qty">) => setLines((prev) => addBox(prev, box)),
     [],
   );
+  const update = useCallback((key: string, qty: number) => setLines((prev) => setQty(prev, key, qty)), []);
+  const remove = useCallback((key: string) => setLines((prev) => removeItem(prev, key)), []);
   const clear = useCallback(() => setLines([]), []);
 
   return (
     <CartContext.Provider
-      value={{ lines, totalCents: cartTotalCents(lines), add, update, remove, clear }}
+      value={{ lines, totalCents: cartTotalCents(lines), loaded, add, addBox: addBoxLine, update, remove, clear }}
     >
       {children}
     </CartContext.Provider>

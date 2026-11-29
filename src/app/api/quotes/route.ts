@@ -1,30 +1,41 @@
+import { clientKey, rateLimit } from "@/lib/auth";
+import { readJson } from "@/lib/http";
+import { notifyOwner, quoteSummary } from "@/lib/notify";
 import { processQuote } from "@/lib/quote";
-
-const MAX_BODY_BYTES = 20_000;
+import { getStore } from "@/lib/store";
 
 /**
- * POST /api/quotes — validates a quote request and returns a reference and the
- * server-computed total. MVP: nothing is stored server-side (database = backlog US-05).
+ * POST /api/quotes — validates a quote request, recomputes the estimate from the catalogue,
+ * stores it (Postgres in production) and notifies the owner by email when configured.
  */
 export async function POST(request: Request) {
-  const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) {
-    return Response.json({ errors: { items: "err.generic" } }, { status: 413 });
+  if (!rateLimit(`quote:${clientKey(request)}`, 10, 10 * 60_000)) {
+    return Response.json({ errors: { form: "err.rateLimit" } }, { status: 429 });
   }
+  const read = await readJson(request);
+  if ("error" in read) return read.error;
 
-  let body: unknown;
+  const result = processQuote(read.body);
+  if (!result.ok) return Response.json({ errors: result.errors }, { status: 422 });
+
   try {
-    body = JSON.parse(text);
-  } catch {
-    return Response.json({ errors: { items: "err.generic" } }, { status: 400 });
+    await getStore().saveQuote(result.quote);
+  } catch (error) {
+    console.error("quote storage failed", error instanceof Error ? error.message : error);
+    return Response.json({ errors: { form: "err.storage" } }, { status: 503 });
   }
-
-  const result = processQuote(body);
-  if (!result.ok) {
-    return Response.json({ errors: result.errors }, { status: 422 });
-  }
+  const emailed = await notifyOwner(
+    `Nouvelle demande de devis ${result.quote.reference}`,
+    quoteSummary(result.quote),
+    result.quote.contact.email,
+  );
   return Response.json(
-    { reference: result.reference, totalCents: result.totalCents },
+    {
+      reference: result.quote.reference,
+      estimatedCents: result.quote.estimatedCents,
+      summary: quoteSummary(result.quote),
+      emailed,
+    },
     { status: 201 },
   );
 }
