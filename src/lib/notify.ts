@@ -1,3 +1,4 @@
+import { translate, type MessageKey } from "./i18n";
 import { formatEUR } from "./money";
 import type { OrderRecord } from "./order";
 import type { QuoteRecord } from "./quote";
@@ -8,20 +9,25 @@ export function whatsappUrl(number: string | undefined, text: string): string {
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
+/** French labels: the summary is read by the owner (WhatsApp / email). */
+const fr = (key: MessageKey) => translate("fr", key);
+
 export function quoteSummary(q: QuoteRecord): string {
+  const [day, month, year] = [q.eventDate.slice(8, 10), q.eventDate.slice(5, 7), q.eventDate.slice(0, 4)];
   return [
     `Demande de devis ${q.reference}`,
     `Nom : ${q.contact.name}`,
     `E-mail : ${q.contact.email}`,
     q.contact.phone ? `Téléphone : ${q.contact.phone}` : "",
-    `Événement : ${q.eventType} — ${q.eventDate} — ${q.guests} invités — ${q.location}`,
-    `Budget : ${q.budget}`,
-    q.packageId ? `Formule : ${q.packageId}` : "",
-    q.services.length ? `Services : ${q.services.join(", ")}` : "",
+    `Événement : ${fr(`eventType.${q.eventType}`)} — le ${day}/${month}/${year} — ${q.guests} invités — ${q.location}`,
+    `Budget : ${fr(`budget.${q.budget}`)}`,
+    q.packageId ? `Formule : ${fr(`package.${q.packageId}`)}` : "",
+    q.services.length ? `Prestations : ${q.services.map((s) => fr(`service.${s}`)).join(", ")}` : "",
+    q.installation ? "Installation sur place souhaitée" : "",
     q.theme ? `Thème : ${q.theme}` : "",
     q.colors ? `Couleurs : ${q.colors}` : "",
     q.cake
-      ? `Gâteau : ${q.cake.type}, ${q.cake.servings} parts, ${q.cake.tiers} étage(s), ${q.cake.flavors.join("/")}, ${q.cake.frosting}, style ${q.cake.style}${q.cake.inscription ? `, « ${q.cake.inscription} »` : ""}`
+      ? `Gâteau : ${fr(`cakeType.${q.cake.type}`)}, ${q.cake.servings} parts, ${q.cake.tiers} étage(s), ${q.cake.flavors.map((f) => fr(`flavor.${f}`)).join(" / ")}, ${fr(`frosting.${q.cake.frosting}`)}, style ${fr(`style.${q.cake.style}`).toLowerCase()}${q.cake.flowers ? ", avec fleurs" : ""}${q.cake.filling ? `, garniture : ${q.cake.filling}` : ""}${q.cake.colors ? `, couleurs : ${q.cake.colors}` : ""}${q.cake.inscription ? `, inscription « ${q.cake.inscription} »` : ""}`
       : "",
     ...q.items.map((l) => `- ${l.label} × ${l.qty}`),
     q.estimatedCents ? `Estimation catalogue : ${formatEUR(q.estimatedCents)}` : "",
@@ -36,8 +42,8 @@ export function orderSummary(o: OrderRecord): string {
     `Commande ${o.reference}`,
     `Client : ${o.customer.name} — ${o.customer.phone} — ${o.customer.email}`,
     o.zone === "pickup"
-      ? `Retrait le ${o.date} (${o.slot})`
-      : `Livraison le ${o.date} (${o.slot}) : ${o.address.street}, ${o.address.postalCode} ${o.address.city}`,
+      ? `Retrait le ${o.date} — ${fr(`slot.${o.slot}`)}`
+      : `Livraison le ${o.date} — ${fr(`slot.${o.slot}`)} :${o.address.street}, ${o.address.postalCode} ${o.address.city}`,
     ...o.lines.map((l) => `- ${l.label} × ${l.qty} = ${formatEUR(l.totalCents)}`),
     o.totals.discountCents ? `Remise (${o.promoCode}) : -${formatEUR(o.totals.discountCents)}` : "",
     `Livraison : ${formatEUR(o.totals.deliveryCents)}`,
