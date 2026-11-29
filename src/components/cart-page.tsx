@@ -15,13 +15,13 @@ export function CartPage() {
     <section className="mx-auto max-w-5xl px-4 py-12">
       <h1 className="mb-8 font-serif text-5xl text-terracotta">{t("cart.title")}</h1>
       {lines.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-copper/40 bg-white p-12 text-center">
+        <div className="rounded-3xl border border-dashed border-copper/40 bg-card p-12 text-center">
           <p className="text-5xl" aria-hidden="true">🛒</p>
           <p className="mt-4">{t("cart.empty")}</p>
           <Link href="/boutique" className="mt-6 inline-block rounded-full bg-terracotta px-6 py-3 font-medium text-white">{t("cart.browse")}</Link>
         </div>
       ) : (
-        <div className="rounded-3xl border border-copper/20 bg-white px-6 shadow-sm">
+        <div className="rounded-3xl border border-copper/20 bg-card px-6 shadow-sm">
           <CartLines />
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-copper/20 py-5">
             <p className="max-w-md text-sm text-brown/70">{t("cart.note")}</p>

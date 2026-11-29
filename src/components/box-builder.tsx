@@ -81,7 +81,7 @@ export function BoxBuilder() {
                 setSize(s);
                 setAdded(false);
               }}
-              className={`rounded-2xl border px-5 py-3 text-sm ${size === s ? "border-terracotta bg-terracotta text-white shadow" : "border-copper/40 bg-white hover:border-terracotta"}`}
+              className={`rounded-2xl border px-5 py-3 text-sm ${size === s ? "border-terracotta bg-terracotta text-white shadow" : "border-copper/40 bg-card hover:border-terracotta"}`}
             >
               🎁 {t("box.pieces", { n: s })}
             </button>
@@ -99,14 +99,14 @@ export function BoxBuilder() {
                   role="tab"
                   aria-selected={tab === cat}
                   onClick={() => setTab(cat)}
-                  className={`rounded-full border px-4 py-2 text-sm ${tab === cat ? "border-coral bg-coral text-white" : "border-copper/40 bg-white"}`}
+                  className={`rounded-full border px-4 py-2 text-sm ${tab === cat ? "border-coral bg-coral text-white" : "border-copper/40 bg-card"}`}
                 >
                   {t(`cat.${cat}`)}
                 </button>
               ))}
             </div>
             <div className="flex gap-2">
-              <button onClick={autofill} className="rounded-full border border-copper/40 bg-white px-4 py-2 text-sm hover:border-terracotta">✨ {t("box.autofill")}</button>
+              <button onClick={autofill} className="rounded-full border border-copper/40 bg-card px-4 py-2 text-sm hover:border-terracotta">✨ {t("box.autofill")}</button>
               <button onClick={() => setItems([])} className="rounded-full px-4 py-2 text-sm text-terracotta underline">{t("box.clear")}</button>
             </div>
           </div>
@@ -116,7 +116,7 @@ export function BoxBuilder() {
               .map((p) => {
                 const q = qtyOf(p.id);
                 return (
-                  <li key={p.id} className={`flex items-center gap-3 rounded-2xl border bg-white p-3 ${q ? "border-coral" : "border-copper/15"}`}>
+                  <li key={p.id} className={`flex items-center gap-3 rounded-2xl border bg-card p-3 ${q ? "border-coral" : "border-copper/15"}`}>
                     <span className="text-3xl" aria-hidden="true">{p.emoji}</span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{p.name[lang]}</p>
@@ -133,7 +133,7 @@ export function BoxBuilder() {
           </ul>
         </div>
 
-        <aside className="h-fit rounded-3xl border border-copper/20 bg-white p-6 shadow-sm lg:sticky lg:top-24">
+        <aside className="h-fit rounded-3xl border border-copper/20 bg-card p-6 shadow-sm lg:sticky lg:top-24">
           <p className="font-serif text-2xl text-terracotta">{t("box.label", { n: size })}</p>
           <div className="mt-4 h-3 overflow-hidden rounded-full bg-peach/40" role="progressbar" aria-valuemin={0} aria-valuemax={size} aria-valuenow={count}>
             <div className={`h-full transition-all ${remaining < 0 ? "bg-terracotta" : "bg-coral"}`} style={{ width: `${Math.min(100, (count / size) * 100)}%` }} />

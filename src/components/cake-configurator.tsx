@@ -45,7 +45,7 @@ export function CakeConfigurator() {
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const set = <K extends keyof Cake>(key: K, value: Cake[K]) => setCake((c) => ({ ...c, [key]: value }));
-  const field = "mt-1 w-full rounded-lg border border-copper/40 bg-white px-3 py-2";
+  const field = "mt-1 w-full rounded-lg border border-copper/40 bg-card px-3 py-2";
   const err = (name: string) => (errors[name] ? <p className="mt-1 text-sm text-terracotta">{t(errors[name])}</p> : null);
 
   const submit = () => {
@@ -64,7 +64,7 @@ export function CakeConfigurator() {
       <p className="mt-2 max-w-3xl text-brown/75">{t("cake.intro")}</p>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-6 rounded-3xl border border-copper/15 bg-white p-6">
+        <div className="space-y-6 rounded-3xl border border-copper/15 bg-card p-6">
           <fieldset>
             <legend className="mb-2 font-medium">{t("cake.type")}</legend>
             <div className="flex flex-wrap gap-2">

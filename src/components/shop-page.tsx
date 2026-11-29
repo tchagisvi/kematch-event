@@ -64,7 +64,7 @@ export function ShopPage() {
             aria-selected={category === cat}
             onClick={() => setCategory(cat)}
             className={`rounded-full border px-4 py-2 text-sm transition ${
-              category === cat ? "border-terracotta bg-terracotta text-white" : "border-copper/40 bg-white hover:border-terracotta"
+              category === cat ? "border-terracotta bg-terracotta text-white" : "border-copper/40 bg-card hover:border-terracotta"
             }`}
           >
             {t(`cat.${cat}`)}
@@ -73,7 +73,7 @@ export function ShopPage() {
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[260px_1fr]">
-        <aside className="space-y-6 rounded-3xl border border-copper/15 bg-white p-5 lg:sticky lg:top-24 lg:self-start">
+        <aside className="space-y-6 rounded-3xl border border-copper/15 bg-card p-5 lg:sticky lg:top-24 lg:self-start">
           <div className="flex items-center justify-between">
             <p className="font-serif text-xl">{t("shop.filters")}</p>
             <button onClick={reset} className="text-xs text-terracotta underline">{t("shop.reset")}</button>
@@ -142,7 +142,7 @@ export function ShopPage() {
         <div>
           <p className="mb-4 text-sm text-brown/60" aria-live="polite">{t("shop.results", { n: products.length })}</p>
           {products.length === 0 ? (
-            <p className="rounded-3xl border border-dashed border-copper/40 bg-white p-10 text-center">{t("shop.empty")}</p>
+            <p className="rounded-3xl border border-dashed border-copper/40 bg-card p-10 text-center">{t("shop.empty")}</p>
           ) : (
             <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
               {products.map((p) => (

@@ -3,7 +3,7 @@
 # KEMATCH EVENT — « Moments mémorables ensemble »
 
 > Final project — *Building Digital Products with Generative AI* (EUNICE, Marcos Cobo, 2026)
-> **v0.3.0** · Next.js 16 · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
+> **v0.4.0** · Next.js 16 · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
 
 **Production:** https://kematch-event.vercel.app  ·  **Repository:** https://github.com/tchagisvi/kematch-event
 
@@ -34,12 +34,13 @@ All user stories and acceptance criteria: [`docs/user-stories.md`](docs/user-sto
 | **Catalogue** (`/boutique`) | 162 products in 6 categories (sweet, savory, mocktails, 14 KEMATCH signature mocktails, artisan drinks in 7 volumes 250 ml → 5 L, cocktails). Accent-insensitive search, filters (category, vegetarian/meat/fish/chocolate/fruity/spicy/bestseller, colour, max price), sorting. One SEO page per product (`/produits/[id]`) with variants, quantity, lead time. |
 | **Gourmet box** (`/box`) | 12 / 24 / 36 / 48 / 60 / 100 / 200 pieces, pick sweet & savory pieces, live progress bar, packaging fee, volume discount (5 % / 10 %), auto-fill, personal message. |
 | **Cake configurator** (`/gateaux`) | Wedding / layer / birthday / baptism / number / bento / corporate cake: servings, tiers (live preview), up to 3 flavours, filling, frosting, colours, style, flowers, inscription → sent into the quote. |
-| **Events** (`/evenements`) | 10 services and 4 packages (Essentielle, Élégance, Prestige, Royal Signature) → pre-filled quote. |
-| **Quote request** (`/devis`) | 4-step form (event → services → contact → summary), **stored in PostgreSQL**, reference `KME-XXXXXX`, then one click to send it on **WhatsApp** (pre-filled message) or by email. Owner notified by email if Resend is configured. |
+| **Events** (`/evenements`) | How it works in 4 steps; 4 packages (Essentielle, Élégance, Prestige, Royal Signature), each with its target events and guest range and a detailed list of what is included; **comparison table** (13 services × 4 packages); 10 services → pre-filled quote. The selected package is also explained inside the quote form. |
+| **Quote request** (`/devis`) | 4-step form (event → services → contact → summary), **stored in PostgreSQL**, reference `KME-XXXXXX`, then one click to send it on **WhatsApp** (pre-filled message) or by email via **Gmail, Outlook, the mail app or copy-to-clipboard** (a plain `mailto:` link does nothing on PCs without a configured mail app). Owner notified by email if Resend is configured. |
 | **Cart & checkout** (`/panier`, `/commande`) | Products, variants and boxes; delivery zones (Brussels, Brabant, Wallonia, Flanders, free above a threshold) or pickup; Belgian postal code check; date ≥ preparation time; time slot; promo codes (`BIENVENUE10`, `MARIAGE2027`, `KEMATCH20`); minimum order 30 €. **Order stored** with status *pending*, reference `KMO-XXXXXX`. No online payment (on purpose). |
 | **Order tracking** (`/suivi`) | Reference + email → status timeline (pending → confirmed → preparing → ready → delivered → completed). |
-| **Admin** (`/admin`) | Password-protected. KPIs computed from real records (total sales, month revenue, orders, average basket, pending quotes), order status distribution, top products, upcoming events; change order/quote statuses, set the quoted amount, internal note, reply by email/WhatsApp. |
+| **Admin** (`/admin`) | Password-protected (show/hide password eye). KPIs computed from real records (total sales, month revenue, orders, average basket, pending quotes), order status distribution, top products, upcoming events; change order/quote statuses, set the quoted amount, internal note, reply by email/WhatsApp. |
 | **5 languages** | FR (default), EN, NL, ES and Mandarin Chinese (简体中文) — 363 UI messages + every product name/description; language menu with SVG flags (emoji flags don't render on Windows). |
+| **Dark mode** | Sun/moon toggle in the header, remembered per browser, defaults to the device setting, no flash on load. |
 | **Brand** | Official logo, palette terracotta/coral/copper/peach/ivory/brown, Playfair Display + Montserrat, responsive, keyboard-accessible, reduced-motion support. Legal pages as templates (`/infos/...`). |
 
 **Business rules enforced on the server:** money in integer cents; the browser never decides
@@ -144,12 +145,13 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
   during manual testing, fixed in its own commit.
 - **Vercel login:** an existing Vercel account had the same email as GitHub; it had to be linked
   from *Login Connections*.
+- **User feedback loop (v0.4.0):** testing as a real user showed that `mailto:` links do nothing without a configured mail app, that the packages were not explained, and that the admin password had no show/hide button → each became a small user story.
 - **Scope:** finding the balance between the course's "small MVP" and a product rich enough to be
   useful — solved by shipping v0.1 first, then v0.2.
 
 ## 5. Status and next steps
 
-**Works (v0.3.0):** everything in section 2, 83 passing tests, lint + typecheck + build in CI,
+**Works (v0.4.0):** everything in section 2, 83 passing tests, lint + typecheck + build in CI,
 deployed on Vercel with Neon PostgreSQL.
 
 **Honest limitations**
@@ -160,5 +162,5 @@ deployed on Vercel with Neon PostgreSQL.
 - Rate limiting is in memory per server instance (good enough for this scale, not for a big shop).
 - The admin area is French-only (it is used by the owner).
 
-**Next (v0.4.0):** Stripe test mode with Bancontact and event deposits; product management in
+**Next (v0.5.0):** Stripe test mode with Bancontact and event deposits; product management in
 the admin (prices, photos, allergens); customer accounts with order history; Playwright E2E tests.

@@ -28,7 +28,7 @@ export function ProductVisual({ product, size = "md" }: { product: Product; size
           </span>
         </div>
       )}
-      <span className="absolute bottom-2 right-2 rounded bg-white/80 px-2 py-0.5 text-[10px] uppercase tracking-wide text-brown/60">
+      <span className="absolute bottom-2 right-2 rounded bg-card/80 px-2 py-0.5 text-[10px] uppercase tracking-wide text-brown/60">
         {t("product.illustration")}
       </span>
     </div>

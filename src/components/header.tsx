@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useCart } from "./cart-provider";
 import { useLang } from "./lang-provider";
 import { LangSwitcher } from "./lang-switcher";
+import { ThemeToggle } from "./theme-toggle";
 import type { MessageKey } from "@/lib/i18n";
 
 const LINKS: { href: string; key: MessageKey }[] = [
@@ -26,7 +27,7 @@ export function Header() {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2">
         <Link href="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
           {/* Zoom on the "K" monogram of the official logo (the full logo is unreadable at this size). */}
-          <span className="block h-14 w-14 overflow-hidden rounded-full border border-copper/30 bg-white">
+          <span className="block h-14 w-14 overflow-hidden rounded-full border border-copper/30 bg-card">
             <Image
               src="/logo/kematch-event-logo.webp"
               alt="KEMATCH EVENT"
@@ -51,10 +52,11 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <ThemeToggle />
           <LangSwitcher />
           <Link
             href="/panier"
-            className="relative rounded-full border border-copper/40 bg-white px-3 py-2 text-sm hover:border-terracotta"
+            className="relative rounded-full border border-copper/40 bg-card px-3 py-2 text-sm hover:border-terracotta"
             aria-label={t("nav.cart")}
           >
             🛒<span className="ml-1 hidden sm:inline">{t("nav.cart")}</span>
