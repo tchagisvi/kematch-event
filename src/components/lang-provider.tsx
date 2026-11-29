@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { DEFAULT_LANG, isLang, translate, type Lang, type MessageKey } from "@/lib/i18n";
+import { DEFAULT_LANG, LANG_TAGS, isLang, translate, type Lang, type MessageKey } from "@/lib/i18n";
 
 const STORAGE_KEY = "kematch.lang";
 
@@ -24,7 +24,7 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = LANG_TAGS[lang];
   }, [lang]);
 
   const setLang = useCallback((next: Lang) => {

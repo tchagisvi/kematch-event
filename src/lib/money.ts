@@ -5,6 +5,7 @@ const LOCALES: Record<Lang, string> = {
   en: "en-IE",
   nl: "nl-BE",
   es: "es-ES",
+  zh: "zh-CN",
 };
 
 /** Formats an amount stored in integer cents as EUR. Money is never handled as floats. */
