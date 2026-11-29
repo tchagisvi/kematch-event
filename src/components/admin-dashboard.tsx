@@ -7,6 +7,7 @@ import { ORDER_STATUSES, type OrderRecord, type OrderStatus } from "@/lib/order"
 import { QUOTE_STATUSES, type QuoteRecord, type QuoteStatus } from "@/lib/quote";
 import type { DashboardStats } from "@/lib/stats";
 import { translate } from "@/lib/i18n";
+import { PasswordInput } from "./password-input";
 
 // Admin area: French only (used by the owner).
 const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate("fr", key, vars);
@@ -85,16 +86,16 @@ export function AdminDashboard() {
   if (!session.authenticated) {
     return (
       <section className="mx-auto max-w-sm px-4 py-20">
-        <h1 className="text-center font-serif text-4xl text-terracotta">Espace administrateur</h1>
+        <h1 className="text-center font-serif text-4xl text-terracotta">Admin</h1>
         {!session.configured && (
           <p className="mt-4 rounded-xl bg-peach/40 p-3 text-sm">
             Définissez la variable d&apos;environnement <code>ADMIN_PASSWORD</code> (8 caractères minimum) pour activer l&apos;espace admin.
           </p>
         )}
-        <form onSubmit={login} className="mt-8 space-y-4 rounded-3xl border border-copper/20 bg-white p-6">
+        <form onSubmit={login} className="mt-8 space-y-4 rounded-3xl border border-copper/20 bg-card p-6">
           <label className="block text-sm font-medium">
             Mot de passe
-            <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-lg border border-copper/40 px-3 py-2" />
+            <PasswordInput value={password} onChange={setPassword} />
           </label>
           {loginError && <p className="text-sm text-terracotta" role="alert">{loginError}</p>}
           <button className="w-full rounded-full bg-terracotta px-6 py-3 font-medium text-white">Se connecter</button>
@@ -125,7 +126,7 @@ export function AdminDashboard() {
       <div role="tablist" className="mt-6 flex gap-2">
         {([["overview", "Vue d'ensemble"], ["orders", `Commandes (${data.orders.length})`], ["quotes", `Devis (${data.quotes.length})`]] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-terracotta bg-terracotta text-white" : "border-copper/40 bg-white"}`}>
+            className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-terracotta bg-terracotta text-white" : "border-copper/40 bg-card"}`}>
             {label}
           </button>
         ))}
@@ -141,14 +142,14 @@ export function AdminDashboard() {
               ["Panier moyen", formatEUR(stats.averageOrderCents)],
               ["Devis à traiter", `${stats.pendingQuotes} / ${stats.quoteCount}`],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-3xl border border-copper/20 bg-white p-5">
+              <div key={label} className="rounded-3xl border border-copper/20 bg-card p-5">
                 <p className="text-xs uppercase tracking-widest text-copper">{label}</p>
                 <p className="mt-2 font-serif text-3xl text-terracotta">{value}</p>
               </div>
             ))}
           </div>
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="rounded-3xl border border-copper/20 bg-white p-5">
+            <div className="rounded-3xl border border-copper/20 bg-card p-5">
               <p className="font-serif text-xl">Statut des commandes</p>
               <ul className="mt-4 space-y-2 text-sm">
                 {ORDER_STATUSES.map((s) => (
@@ -159,7 +160,7 @@ export function AdminDashboard() {
                 ))}
               </ul>
             </div>
-            <div className="rounded-3xl border border-copper/20 bg-white p-5">
+            <div className="rounded-3xl border border-copper/20 bg-card p-5">
               <p className="font-serif text-xl">Produits les plus commandés</p>
               {stats.topProducts.length ? (
                 <ol className="mt-4 space-y-2 text-sm">
@@ -167,7 +168,7 @@ export function AdminDashboard() {
                 </ol>
               ) : <p className="mt-4 text-sm text-brown/60">Aucune commande pour l&apos;instant.</p>}
             </div>
-            <div className="rounded-3xl border border-copper/20 bg-white p-5">
+            <div className="rounded-3xl border border-copper/20 bg-card p-5">
               <p className="font-serif text-xl">Événements à venir</p>
               {stats.upcomingEvents.length ? (
                 <ul className="mt-4 space-y-2 text-sm">
@@ -183,7 +184,7 @@ export function AdminDashboard() {
         <div className="mt-8 space-y-4">
           {data.orders.length === 0 && <p className="text-brown/60">Aucune commande.</p>}
           {data.orders.map((o) => (
-            <details key={o.reference} className="rounded-3xl border border-copper/20 bg-white p-5">
+            <details key={o.reference} className="rounded-3xl border border-copper/20 bg-card p-5">
               <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3">
                 <span className="font-semibold">{o.reference}</span>
                 <span>{o.customer.name}</span>
@@ -232,7 +233,7 @@ function QuoteCard({ quote: q, onPatch }: { quote: QuoteRecord; onPatch: (b: Rec
     onPatch({ type: "quote", reference: q.reference, quotedCents: Number.isFinite(cents as number) || cents === null ? cents : undefined, adminNote: note });
   };
   return (
-    <details className="rounded-3xl border border-copper/20 bg-white p-5">
+    <details className="rounded-3xl border border-copper/20 bg-card p-5">
       <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3">
         <span className="font-semibold">{q.reference}</span>
         <span>{t(`eventType.${q.eventType}`)} · {q.guests} invités</span>
