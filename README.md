@@ -3,7 +3,7 @@
 # KEMATCH EVENT — « Moments mémorables ensemble »
 
 > Final project — *Building Digital Products with Generative AI* (EUNICE, Marcos Cobo, 2026)
-> **v0.4.0** · Next.js 16 · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
+> **v0.4.1** · Next.js 16 · PostgreSQL (Neon) · deployed on Vercel · built with Claude Code
 
 **Production:** https://kematch-event.vercel.app  ·  **Repository:** https://github.com/tchagisvi/kematch-event
 
@@ -37,7 +37,7 @@ All user stories and acceptance criteria: [`docs/user-stories.md`](docs/user-sto
 | **Events** (`/evenements`) | How it works in 4 steps; 4 packages (Essentielle, Élégance, Prestige, Royal Signature), each with its target events and guest range and a detailed list of what is included; **comparison table** (13 services × 4 packages); 10 services → pre-filled quote. The selected package is also explained inside the quote form. |
 | **Quote request** (`/devis`) | 4-step form (event → services → contact → summary), **stored in PostgreSQL**, reference `KME-XXXXXX`, then one click to send it on **WhatsApp** (pre-filled message) or by email via **Gmail, Outlook, the mail app or copy-to-clipboard** (a plain `mailto:` link does nothing on PCs without a configured mail app). Owner notified by email if Resend is configured. |
 | **Cart & checkout** (`/panier`, `/commande`) | Products, variants and boxes; delivery zones (Brussels, Brabant, Wallonia, Flanders, free above a threshold) or pickup; Belgian postal code check; date ≥ preparation time; time slot; promo codes (`BIENVENUE10`, `MARIAGE2027`, `KEMATCH20`); minimum order 30 €. **Order stored** with status *pending*, reference `KMO-XXXXXX`. No online payment (on purpose). |
-| **Order tracking** (`/suivi`) | Reference + email → status timeline (pending → confirmed → preparing → ready → delivered → completed). |
+| **Tracking** (`/suivi`) | Order (`KMO-`) or quote request (`KME-`) + email → status timeline (order: pending → confirmed → preparing → ready → delivered → completed; quote: received → under review → quote sent → accepted, with the quoted amount). |
 | **Admin** (`/admin`) | Password-protected (show/hide password eye). KPIs computed from real records (total sales, month revenue, orders, average basket, pending quotes), order status distribution, top products, upcoming events; change order/quote statuses, set the quoted amount, internal note, reply by email/WhatsApp. |
 | **5 languages** | FR (default), EN, NL, ES and Mandarin Chinese (简体中文) — 363 UI messages + every product name/description; language menu with SVG flags (emoji flags don't render on Windows). |
 | **Dark mode** | Sun/moon toggle in the header, remembered per browser, defaults to the device setting, no flash on load. |
@@ -70,7 +70,7 @@ npm ci
 npm run dev            # http://localhost:3000
 npm run lint
 npm run typecheck
-npm test               # 83 Vitest tests (unit + API integration)
+npm test               # 84 Vitest tests (unit + API integration)
 npm run build          # 162 product pages prerendered
 docker compose up --build   # production image on :3000 (health: /api/health)
 ```
@@ -130,7 +130,7 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
 ```
 
 **What went well**
-- Business rules as pure functions in `src/lib/` → 83 tests, including API integration tests
+- Business rules as pure functions in `src/lib/` → 84 tests, including API integration tests
   with an in-memory store (no database needed to test).
 - Shared Zod schemas: the browser shows errors instantly, the server re-validates everything.
 - Tests caught 2 real bugs before deployment: a wrong error message when an order line was invalid,
@@ -145,13 +145,13 @@ envoi de demande par WhatsApp. […] Je t'ai envoyé le logo.
   during manual testing, fixed in its own commit.
 - **Vercel login:** an existing Vercel account had the same email as GitHub; it had to be linked
   from *Login Connections*.
-- **User feedback loop (v0.4.0):** testing as a real user showed that `mailto:` links do nothing without a configured mail app, that the packages were not explained, and that the admin password had no show/hide button → each became a small user story.
+- **User feedback loop (v0.4.1):** testing as a real user showed that `mailto:` links do nothing without a configured mail app, that the packages were not explained, and that the admin password had no show/hide button → each became a small user story.
 - **Scope:** finding the balance between the course's "small MVP" and a product rich enough to be
   useful — solved by shipping v0.1 first, then v0.2.
 
 ## 5. Status and next steps
 
-**Works (v0.4.0):** everything in section 2, 83 passing tests, lint + typecheck + build in CI,
+**Works (v0.4.1):** everything in section 2, 84 passing tests, lint + typecheck + build in CI,
 deployed on Vercel with Neon PostgreSQL.
 
 **Honest limitations**
