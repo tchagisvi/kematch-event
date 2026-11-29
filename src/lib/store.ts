@@ -1,0 +1,158 @@
+import { neon } from "@neondatabase/serverless";
+import type { OrderRecord, OrderStatus } from "./order";
+import type { QuoteRecord, QuoteStatus } from "./quote";
+
+/**
+ * Persistence layer. Uses Neon Postgres when DATABASE_URL is set (production on Vercel),
+ * otherwise an in-memory store (local development and tests).
+ */
+export interface Store {
+  kind: "postgres" | "memory";
+  saveQuote(quote: QuoteRecord): Promise<void>;
+  listQuotes(): Promise<QuoteRecord[]>;
+  updateQuote(
+    reference: string,
+    patch: { status?: QuoteStatus; quotedCents?: number | null; adminNote?: string },
+  ): Promise<QuoteRecord | undefined>;
+  saveOrder(order: OrderRecord): Promise<void>;
+  listOrders(): Promise<OrderRecord[]>;
+  findOrder(reference: string): Promise<OrderRecord | undefined>;
+  updateOrderStatus(reference: string, status: OrderStatus): Promise<OrderRecord | undefined>;
+}
+
+export function createMemoryStore(): Store {
+  const quotes = new Map<string, QuoteRecord>();
+  const orders = new Map<string, OrderRecord>();
+  const newestFirst = <T extends { createdAt: string }>(a: T, b: T) => b.createdAt.localeCompare(a.createdAt);
+  return {
+    kind: "memory",
+    async saveQuote(quote) {
+      quotes.set(quote.reference, structuredClone(quote));
+    },
+    async listQuotes() {
+      return [...quotes.values()].map((q) => structuredClone(q)).sort(newestFirst);
+    },
+    async updateQuote(reference, patch) {
+      const quote = quotes.get(reference);
+      if (!quote) return undefined;
+      if (patch.status) quote.status = patch.status;
+      if (patch.quotedCents !== undefined) quote.quotedCents = patch.quotedCents ?? undefined;
+      if (patch.adminNote !== undefined) quote.adminNote = patch.adminNote;
+      return structuredClone(quote);
+    },
+    async saveOrder(order) {
+      orders.set(order.reference, structuredClone(order));
+    },
+    async listOrders() {
+      return [...orders.values()].map((o) => structuredClone(o)).sort(newestFirst);
+    },
+    async findOrder(reference) {
+      const order = orders.get(reference);
+      return order && structuredClone(order);
+    },
+    async updateOrderStatus(reference, status) {
+      const order = orders.get(reference);
+      if (!order) return undefined;
+      order.status = status;
+      return structuredClone(order);
+    },
+  };
+}
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS quotes (
+     reference text PRIMARY KEY,
+     created_at timestamptz NOT NULL DEFAULT now(),
+     status text NOT NULL,
+     email text NOT NULL,
+     event_date date NOT NULL,
+     data jsonb NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS quotes_status_idx ON quotes (status)`,
+  `CREATE TABLE IF NOT EXISTS orders (
+     reference text PRIMARY KEY,
+     created_at timestamptz NOT NULL DEFAULT now(),
+     status text NOT NULL,
+     email text NOT NULL,
+     delivery_date date NOT NULL,
+     total_cents integer NOT NULL CHECK (total_cents >= 0),
+     data jsonb NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS orders_status_idx ON orders (status)`,
+];
+
+function createPostgresStore(url: string): Store {
+  const sql = neon(url);
+  let ready: Promise<void> | undefined;
+  // Idempotent schema creation (CREATE ... IF NOT EXISTS), run once per server instance.
+  const ensureSchema = () =>
+    (ready ??= (async () => {
+      for (const statement of SCHEMA) await sql.query(statement);
+    })().catch((error) => {
+      ready = undefined;
+      throw error;
+    }));
+
+  return {
+    kind: "postgres",
+    async saveQuote(q) {
+      await ensureSchema();
+      await sql`INSERT INTO quotes (reference, created_at, status, email, event_date, data)
+                VALUES (${q.reference}, ${q.createdAt}, ${q.status}, ${q.contact.email}, ${q.eventDate}, ${JSON.stringify(q)})`;
+    },
+    async listQuotes() {
+      await ensureSchema();
+      const rows = await sql`SELECT data FROM quotes ORDER BY created_at DESC LIMIT 500`;
+      return rows.map((r) => r.data as QuoteRecord);
+    },
+    async updateQuote(reference, patch) {
+      await ensureSchema();
+      const rows = await sql`SELECT data FROM quotes WHERE reference = ${reference}`;
+      if (!rows.length) return undefined;
+      const quote = rows[0].data as QuoteRecord;
+      if (patch.status) quote.status = patch.status;
+      if (patch.quotedCents !== undefined) quote.quotedCents = patch.quotedCents ?? undefined;
+      if (patch.adminNote !== undefined) quote.adminNote = patch.adminNote;
+      await sql`UPDATE quotes SET status = ${quote.status}, data = ${JSON.stringify(quote)} WHERE reference = ${reference}`;
+      return quote;
+    },
+    async saveOrder(o) {
+      await ensureSchema();
+      await sql`INSERT INTO orders (reference, created_at, status, email, delivery_date, total_cents, data)
+                VALUES (${o.reference}, ${o.createdAt}, ${o.status}, ${o.customer.email}, ${o.date}, ${o.totals.totalCents}, ${JSON.stringify(o)})`;
+    },
+    async listOrders() {
+      await ensureSchema();
+      const rows = await sql`SELECT data FROM orders ORDER BY created_at DESC LIMIT 500`;
+      return rows.map((r) => r.data as OrderRecord);
+    },
+    async findOrder(reference) {
+      await ensureSchema();
+      const rows = await sql`SELECT data FROM orders WHERE reference = ${reference}`;
+      return rows.length ? (rows[0].data as OrderRecord) : undefined;
+    },
+    async updateOrderStatus(reference, status) {
+      await ensureSchema();
+      const rows = await sql`SELECT data FROM orders WHERE reference = ${reference}`;
+      if (!rows.length) return undefined;
+      const order = { ...(rows[0].data as OrderRecord), status };
+      await sql`UPDATE orders SET status = ${status}, data = ${JSON.stringify(order)} WHERE reference = ${reference}`;
+      return order;
+    },
+  };
+}
+
+const globalStore = globalThis as unknown as { __kematchStore?: Store };
+
+export function getStore(): Store {
+  if (!globalStore.__kematchStore) {
+    const url = process.env.DATABASE_URL;
+    globalStore.__kematchStore = url ? createPostgresStore(url) : createMemoryStore();
+  }
+  return globalStore.__kematchStore;
+}
+
+/** Test helper: replace the store. */
+export function setStore(store: Store): void {
+  globalStore.__kematchStore = store;
+}
