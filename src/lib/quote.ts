@@ -1,99 +1,141 @@
 import { z } from "zod";
-import { getProduct } from "./catalogue";
-import { cartTotalCents, MAX_QTY, type CartLine } from "./cart";
-import type { MessageKey } from "./i18n";
+import { cartTotalCents, isValidLine, type CartLine } from "./cart";
+import { snapshotLines, type LineSnapshot } from "./checkout";
+import {
+  cartLineSchema,
+  contactSchema,
+  dateString,
+  isoDatePlusDays,
+  makeReference,
+  toFieldErrors,
+  type FieldErrors,
+} from "./validation";
 
-export const EVENT_TYPES = ["wedding", "birthday", "baptism", "babyshower", "corporate", "other"] as const;
+export { isoDatePlusDays };
+
+export const EVENT_TYPES = [
+  "wedding",
+  "engagement",
+  "birthday",
+  "baptism",
+  "babyshower",
+  "corporate",
+  "ceremony",
+  "reception",
+  "other",
+] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
+
+export const BUDGETS = ["lt500", "500-1000", "1000-2500", "2500-5000", "5000-10000", "gt10000"] as const;
+
+export const SERVICES = [
+  "sweets",
+  "savory",
+  "mocktailBar",
+  "cocktailBar",
+  "drinks",
+  "cake",
+  "sweetTable",
+  "decoration",
+  "flowers",
+  "staff",
+] as const;
+export type Service = (typeof SERVICES)[number];
+
+export const PACKAGES = ["essentielle", "elegance", "prestige", "royal"] as const;
+export type PackageId = (typeof PACKAGES)[number];
+
+export const CAKE_TYPES = ["wedding", "layer", "birthday", "baptism", "number", "bento", "corporate"] as const;
+export const CAKE_FLAVORS = [
+  "vanilla",
+  "chocolate",
+  "redVelvet",
+  "lemon",
+  "strawberry",
+  "passion",
+  "pistachio",
+  "coconut",
+  "caramel",
+] as const;
+export const CAKE_FROSTINGS = ["buttercream", "fondant", "ganache", "naked", "whippedCream"] as const;
+export const CAKE_STYLES = ["classic", "floral", "modern", "rustic", "royal", "kids"] as const;
+
+export const QUOTE_STATUSES = ["pending", "under_review", "quoted", "accepted", "rejected", "cancelled"] as const;
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
 
 export const MIN_DAYS_AHEAD = 7;
 
-/** Returns today's date + n days as YYYY-MM-DD (UTC). */
-export function isoDatePlusDays(now: Date, days: number): string {
-  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + days));
-  return d.toISOString().slice(0, 10);
-}
+export const cakeSchema = z.object({
+  type: z.enum(CAKE_TYPES, "err.cakeType"),
+  servings: z.coerce.number("err.servings").int("err.servings").min(6, "err.servings").max(500, "err.servings"),
+  tiers: z.coerce.number().int().min(1, "err.tiers").max(7, "err.tiers"),
+  flavors: z.array(z.enum(CAKE_FLAVORS)).min(1, "err.flavors").max(3, "err.flavors"),
+  filling: z.string().trim().max(80).optional().default(""),
+  frosting: z.enum(CAKE_FROSTINGS, "err.frosting"),
+  colors: z.string().trim().max(80).optional().default(""),
+  style: z.enum(CAKE_STYLES, "err.style"),
+  flowers: z.boolean().optional().default(false),
+  inscription: z.string().trim().max(60, "err.inscription").optional().default(""),
+});
 
-/**
- * Quote request schema, shared by the browser form and the API route.
- * Error messages are i18n keys so each side can translate them.
- */
 export function makeQuoteSchema(now: Date) {
   const minDate = isoDatePlusDays(now, MIN_DAYS_AHEAD);
   return z.object({
-    name: z.string().trim().min(2, "err.name").max(100, "err.name"),
-    email: z.string().trim().pipe(z.email("err.email")),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^$|^\+?[0-9 ().-]{8,20}$/, "err.phone")
-      .optional()
-      .default(""),
+    contact: contactSchema,
     eventType: z.enum(EVENT_TYPES, "err.eventType"),
-    eventDate: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "err.eventDate")
-      .refine((value) => value >= minDate, "err.eventDate"),
-    guests: z.coerce.number("err.guests").int("err.guests").min(10, "err.guests").max(500, "err.guests"),
+    eventDate: dateString.refine((value) => value >= minDate, "err.eventDate"),
+    guests: z.coerce.number("err.guests").int("err.guests").min(10, "err.guests").max(1000, "err.guests"),
     location: z.string().trim().min(2, "err.location").max(120, "err.location"),
+    budget: z.enum(BUDGETS, "err.budget"),
+    services: z.array(z.enum(SERVICES)).max(SERVICES.length).optional().default([]),
+    packageId: z.enum(PACKAGES).optional(),
+    theme: z.string().trim().max(120).optional().default(""),
+    colors: z.string().trim().max(120).optional().default(""),
+    installation: z.boolean().optional().default(false),
+    cake: cakeSchema.optional(),
     message: z.string().trim().max(1000, "err.message").optional().default(""),
-    items: z
-      .array(
-        z.object({
-          productId: z.string(),
-          qty: z.number().int().max(MAX_QTY),
-        }),
-        "err.items",
-      )
-      .min(1, "err.items")
-      .refine(
-        (items) =>
-          items.every((item) => {
-            const product = getProduct(item.productId);
-            return product !== undefined && !product.alcoholic && item.qty >= product.minQty;
-          }) && new Set(items.map((i) => i.productId)).size === items.length,
-        "err.items",
-      ),
+    items: z.array(cartLineSchema).max(80).optional().default([]),
   });
 }
 
-export type QuoteRequest = z.infer<ReturnType<typeof makeQuoteSchema>>;
-export type FieldErrors = Partial<Record<keyof QuoteRequest, MessageKey>>;
+export type QuoteInput = z.input<ReturnType<typeof makeQuoteSchema>>;
+export type QuoteData = z.output<ReturnType<typeof makeQuoteSchema>>;
 
-export type QuoteResult =
-  | { ok: true; reference: string; totalCents: number; request: QuoteRequest }
-  | { ok: false; errors: FieldErrors };
-
-/** Converts Zod issues into { field: i18nKey }, keeping the first error per field. */
-export function toFieldErrors(error: z.ZodError): FieldErrors {
-  const errors: FieldErrors = {};
-  for (const issue of error.issues) {
-    const field = issue.path[0] as keyof QuoteRequest | undefined;
-    if (!field || errors[field]) continue;
-    errors[field] = (issue.message.startsWith("err.") ? issue.message : "err.generic") as MessageKey;
-  }
-  return errors;
+export interface QuoteRecord extends Omit<QuoteData, "items"> {
+  reference: string;
+  createdAt: string;
+  status: QuoteStatus;
+  items: LineSnapshot[];
+  /** Indicative total of the selected catalogue items (cents). Complex services are priced manually. */
+  estimatedCents: number;
+  /** Amount quoted by KEMATCH (cents), set from the admin dashboard. */
+  quotedCents?: number;
+  adminNote?: string;
 }
 
-export function makeReference(random: () => number = Math.random): string {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let ref = "";
-  for (let i = 0; i < 6; i++) ref += alphabet[Math.floor(random() * alphabet.length)];
-  return `KME-${ref}`;
-}
+export type QuoteResult = { ok: true; quote: QuoteRecord } | { ok: false; errors: FieldErrors };
 
-/**
- * Validates a quote request and recomputes the total from the catalogue.
- * Prices sent by the browser are never used.
- */
+/** Validates a quote request and recomputes the estimate from the catalogue (browser prices are never used). */
 export function processQuote(input: unknown, now: Date = new Date()): QuoteResult {
   const parsed = makeQuoteSchema(now).safeParse(input);
   if (!parsed.success) return { ok: false, errors: toFieldErrors(parsed.error) };
-  const lines: CartLine[] = parsed.data.items;
+  const { items, ...rest } = parsed.data;
+  const lines = items as CartLine[];
+  if (!lines.every(isValidLine)) {
+    return { ok: false, errors: { items: "err.items" } };
+  }
+  if (!rest.services.length && !rest.packageId && !rest.cake && !lines.length) {
+    return { ok: false, errors: { services: "err.services" } };
+  }
   return {
     ok: true,
-    reference: makeReference(),
-    totalCents: cartTotalCents(lines),
-    request: parsed.data,
+    quote: {
+      ...rest,
+      reference: makeReference("KME"),
+      createdAt: now.toISOString(),
+      status: "pending",
+      items: snapshotLines(lines),
+      estimatedCents: cartTotalCents(lines),
+    },
   };
 }
