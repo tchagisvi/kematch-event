@@ -352,7 +352,7 @@ export const zh: Dictionary = {
   "footer.cookies": "Cookie",
   "footer.delivery": "配送",
   "footer.allergens": "过敏原",
-  "footer.mvp": "v0.6.0 — 课程结业项目「Building Digital Products with Generative AI」。",
+  "footer.mvp": "v0.6.1 — 课程结业项目「Building Digital Products with Generative AI」。",
   "footer.illustrations":
     "产品图片均为示意图，并非实际作品照片。价格及信息以 KEMATCH EVENT 确认为准。",
 
