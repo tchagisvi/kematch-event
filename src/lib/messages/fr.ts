@@ -321,9 +321,9 @@ export const fr = {
   "status.completed": "Terminée",
   "status.cancelled": "Annulée",
 
-  "track.title": "Suivre ma commande",
-  "track.intro": "Entrez votre numéro de commande (KMO-…) et l'e-mail utilisé lors de la commande.",
-  "track.reference": "Numéro de commande",
+  "track.title": "Suivre ma commande ou mon devis",
+  "track.intro": "Entrez votre numéro de commande (KMO-…) ou de devis (KME-…) et l'e-mail utilisé lors de votre demande.",
+  "track.reference": "Numéro de commande ou de devis",
   "track.email": "E-mail",
   "track.submit": "Voir le statut",
   "track.status": "Statut",
@@ -350,7 +350,7 @@ export const fr = {
   "footer.cookies": "Cookies",
   "footer.delivery": "Livraison",
   "footer.allergens": "Allergènes",
-  "footer.mvp": "v0.4.0 — projet de fin de cours « Building Digital Products with Generative AI ».",
+  "footer.mvp": "v0.4.1 — projet de fin de cours « Building Digital Products with Generative AI ».",
   "footer.illustrations":
     "Les visuels produits sont des illustrations, pas des photos de réalisations. Prix et informations à valider par KEMATCH EVENT.",
 
@@ -388,7 +388,7 @@ export const fr = {
   "err.boxCount": "Le nombre de pièces ne correspond pas à la taille de la box.",
   "err.rateLimit": "Trop de tentatives. Réessayez dans quelques minutes.",
   "err.storage": "Service momentanément indisponible. Réessayez ou contactez-nous sur WhatsApp.",
-  "err.trackNotFound": "Aucune commande ne correspond à ce numéro et cet e-mail.",
+  "err.trackNotFound": "Aucune commande ni aucun devis ne correspond à ce numéro et cet e-mail. Vérifiez la référence (KMO-… ou KME-…) et l'adresse e-mail.",
   "email.choose": "Envoyer par e-mail avec :",
   "email.app": "Application e-mail",
   "email.copy": "Copier le texte",
@@ -418,6 +418,16 @@ export const fr = {
   "package.elegance.ideal": "fiançailles, baby showers et fêtes de famille de 30 à 120 invités.",
   "package.prestige.ideal": "mariages et grandes réceptions de 80 à 250 invités.",
   "package.royal.ideal": "mariages d'exception et événements d'entreprise de 150 invités et plus.",
+  "track.orderTitle": "Commande",
+  "track.quoteTitle": "Demande de devis",
+  "track.quotedAmount": "Montant proposé par KEMATCH EVENT : {amount}",
+  "track.quoteHelp": "Une question sur votre devis ? Contactez-nous sur WhatsApp en indiquant votre référence.",
+  "quoteStatus.pending": "Reçue",
+  "quoteStatus.under_review": "En cours d'étude",
+  "quoteStatus.quoted": "Devis envoyé",
+  "quoteStatus.accepted": "Accepté",
+  "quoteStatus.rejected": "Refusé",
+  "quoteStatus.cancelled": "Annulé",
 } as const;
 
 export type MessageKey = keyof typeof fr;
