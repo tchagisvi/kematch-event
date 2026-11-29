@@ -96,6 +96,13 @@ describe("admin API", () => {
     expect((await logout()).headers.get("set-cookie")).toContain("Max-Age=0");
   });
 
+  it("marks the cookie Secure only over HTTPS (so Docker on http://localhost works)", async () => {
+    const http = await login(new Request("http://localhost/api/admin/session", { method: "POST", headers: { "x-forwarded-for": "3.3.3.3" }, body: JSON.stringify({ password: "test-admin-password" }) }));
+    expect(http.headers.get("set-cookie")).not.toContain("Secure");
+    const https = await login(new Request("http://internal/api/admin/session", { method: "POST", headers: { "x-forwarded-for": "4.4.4.4", "x-forwarded-proto": "https" }, body: JSON.stringify({ password: "test-admin-password" }) }));
+    expect(https.headers.get("set-cookie")).toContain("; Secure");
+  });
+
   it("rate-limits login attempts", async () => {
     const ip = { "x-forwarded-for": "9.9.9.9" };
     for (let i = 0; i < 5; i++) await login(json({ password: "wrong" }, ip));

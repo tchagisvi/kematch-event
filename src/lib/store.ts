@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import postgres from "postgres";
 import type { OrderRecord, OrderStatus } from "./order";
 import type { QuoteRecord, QuoteStatus } from "./quote";
 import type { ContactMessage, MessageStatus } from "./contact";
@@ -111,13 +112,44 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS messages_status_idx ON messages (status)`,
 ];
 
+type Rows = Record<string, unknown>[];
+type SqlTag = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<Rows>;
+
+/**
+ * Neon (production on Vercel) is reached over HTTP with @neondatabase/serverless; any other
+ * PostgreSQL (e.g. the "db" service of docker-compose) with the regular TCP driver postgres.js.
+ */
+function createDriver(url: string): { sql: SqlTag; exec: (statement: string) => Promise<unknown> } {
+  if (/\.neon\.tech|\.neon\.build/.test(url)) {
+    const client = neon(url);
+    // Same behaviour as before for production: objects are sent as JSON text (cast by ::jsonb).
+    const toParam = (v: unknown) => (v !== null && typeof v === "object" && !(v instanceof Date) ? JSON.stringify(v) : v);
+    return {
+      sql: ((strings: TemplateStringsArray, ...values: unknown[]) =>
+        client(strings, ...values.map(toParam)) as unknown as Promise<Rows>) as SqlTag,
+      exec: (statement) => client.query(statement),
+    };
+  }
+  const client = postgres(url, { max: 5, idle_timeout: 20, onnotice: () => {} });
+  return {
+    sql: ((strings: TemplateStringsArray, ...values: unknown[]) =>
+      client(strings, ...(values as never[])) as unknown as Promise<Rows>) as SqlTag,
+    exec: (statement) => client.unsafe(statement),
+  };
+}
+
+/** jsonb comes back as an object; older rows may hold a JSON string — accept both. */
+function parseRow<T>(data: unknown): T {
+  return (typeof data === "string" ? JSON.parse(data) : data) as T;
+}
+
 function createPostgresStore(url: string): Store {
-  const sql = neon(url);
+  const { sql, exec } = createDriver(url);
   let ready: Promise<void> | undefined;
   // Idempotent schema creation (CREATE ... IF NOT EXISTS), run once per server instance.
   const ensureSchema = () =>
     (ready ??= (async () => {
-      for (const statement of SCHEMA) await sql.query(statement);
+      for (const statement of SCHEMA) await exec(statement);
     })().catch((error) => {
       ready = undefined;
       throw error;
@@ -128,68 +160,68 @@ function createPostgresStore(url: string): Store {
     async saveQuote(q) {
       await ensureSchema();
       await sql`INSERT INTO quotes (reference, created_at, status, email, event_date, data)
-                VALUES (${q.reference}, ${q.createdAt}, ${q.status}, ${q.contact.email}, ${q.eventDate}, ${JSON.stringify(q)})`;
+                VALUES (${q.reference}, ${q.createdAt}, ${q.status}, ${q.contact.email}, ${q.eventDate}, ${q}::jsonb)`;
     },
     async listQuotes() {
       await ensureSchema();
       const rows = await sql`SELECT data FROM quotes ORDER BY created_at DESC LIMIT 500`;
-      return rows.map((r) => r.data as QuoteRecord);
+      return rows.map((r) => parseRow<QuoteRecord>(r.data));
     },
     async findQuote(reference) {
       await ensureSchema();
       const rows = await sql`SELECT data FROM quotes WHERE reference = ${reference}`;
-      return rows.length ? (rows[0].data as QuoteRecord) : undefined;
+      return rows.length ? (parseRow<QuoteRecord>(rows[0].data)) : undefined;
     },
     async updateQuote(reference, patch) {
       await ensureSchema();
       const rows = await sql`SELECT data FROM quotes WHERE reference = ${reference}`;
       if (!rows.length) return undefined;
-      const quote = rows[0].data as QuoteRecord;
+      const quote = parseRow<QuoteRecord>(rows[0].data);
       if (patch.status) quote.status = patch.status;
       if (patch.quotedCents !== undefined) quote.quotedCents = patch.quotedCents ?? undefined;
       if (patch.adminNote !== undefined) quote.adminNote = patch.adminNote;
-      await sql`UPDATE quotes SET status = ${quote.status}, data = ${JSON.stringify(quote)} WHERE reference = ${reference}`;
+      await sql`UPDATE quotes SET status = ${quote.status}, data = ${quote}::jsonb WHERE reference = ${reference}`;
       return quote;
     },
     async saveOrder(o) {
       await ensureSchema();
       await sql`INSERT INTO orders (reference, created_at, status, email, delivery_date, total_cents, data)
-                VALUES (${o.reference}, ${o.createdAt}, ${o.status}, ${o.customer.email}, ${o.date}, ${o.totals.totalCents}, ${JSON.stringify(o)})`;
+                VALUES (${o.reference}, ${o.createdAt}, ${o.status}, ${o.customer.email}, ${o.date}, ${o.totals.totalCents}, ${o}::jsonb)`;
     },
     async listOrders() {
       await ensureSchema();
       const rows = await sql`SELECT data FROM orders ORDER BY created_at DESC LIMIT 500`;
-      return rows.map((r) => r.data as OrderRecord);
+      return rows.map((r) => parseRow<OrderRecord>(r.data));
     },
     async findOrder(reference) {
       await ensureSchema();
       const rows = await sql`SELECT data FROM orders WHERE reference = ${reference}`;
-      return rows.length ? (rows[0].data as OrderRecord) : undefined;
+      return rows.length ? (parseRow<OrderRecord>(rows[0].data)) : undefined;
     },
     async updateOrderStatus(reference, status) {
       await ensureSchema();
       const rows = await sql`SELECT data FROM orders WHERE reference = ${reference}`;
       if (!rows.length) return undefined;
-      const order = { ...(rows[0].data as OrderRecord), status };
-      await sql`UPDATE orders SET status = ${status}, data = ${JSON.stringify(order)} WHERE reference = ${reference}`;
+      const order = { ...(parseRow<OrderRecord>(rows[0].data)), status };
+      await sql`UPDATE orders SET status = ${status}, data = ${order}::jsonb WHERE reference = ${reference}`;
       return order;
     },
     async saveMessage(m) {
       await ensureSchema();
       await sql`INSERT INTO messages (reference, created_at, status, email, data)
-                VALUES (${m.reference}, ${m.createdAt}, ${m.status}, ${m.email}, ${JSON.stringify(m)})`;
+                VALUES (${m.reference}, ${m.createdAt}, ${m.status}, ${m.email}, ${m}::jsonb)`;
     },
     async listMessages() {
       await ensureSchema();
       const rows = await sql`SELECT data FROM messages ORDER BY created_at DESC LIMIT 500`;
-      return rows.map((r) => r.data as ContactMessage);
+      return rows.map((r) => parseRow<ContactMessage>(r.data));
     },
     async updateMessageStatus(reference, status) {
       await ensureSchema();
       const rows = await sql`SELECT data FROM messages WHERE reference = ${reference}`;
       if (!rows.length) return undefined;
-      const message = { ...(rows[0].data as ContactMessage), status };
-      await sql`UPDATE messages SET status = ${status}, data = ${JSON.stringify(message)} WHERE reference = ${reference}`;
+      const message = { ...(parseRow<ContactMessage>(rows[0].data)), status };
+      await sql`UPDATE messages SET status = ${status}, data = ${message}::jsonb WHERE reference = ${reference}`;
       return message;
     },
   };

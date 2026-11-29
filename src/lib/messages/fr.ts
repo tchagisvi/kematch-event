@@ -350,7 +350,7 @@ export const fr = {
   "footer.cookies": "Cookies",
   "footer.delivery": "Livraison",
   "footer.allergens": "Allergènes",
-  "footer.mvp": "v0.6.1 — projet de fin de cours « Building Digital Products with Generative AI ».",
+  "footer.mvp": "v0.7.0 — projet de fin de cours « Building Digital Products with Generative AI ».",
   "footer.illustrations":
     "Les visuels produits sont des illustrations, pas des photos de réalisations. Prix et informations à valider par KEMATCH EVENT.",
 
@@ -450,11 +450,13 @@ export const fr = {
   "subject.other": "Autre",
   "whatsapp.button": "Nous écrire sur WhatsApp",
   "whatsapp.prefill": "Bonjour KEMATCH EVENT, j'ai une question",
-  "footer.follow": "Suivez-nous et contactez-nous",
+  "footer.follow": "Suivez-nous",
   "err.subject": "Choisissez un sujet.",
   "err.reference": "Référence invalide (format KMO-XXXXXX ou KME-XXXXXX).",
   "err.contactMessage": "Votre message doit contenir entre 10 et 2000 caractères.",
   "err.consent": "Merci de cocher cette case pour que nous puissions vous répondre.",
+  "social.show": "Afficher nos réseaux sociaux",
+  "social.hide": "Masquer nos réseaux sociaux",
 } as const;
 
 export type MessageKey = keyof typeof fr;

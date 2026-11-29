@@ -35,7 +35,7 @@ export function Header() {
               width={112}
               height={112}
               priority
-              className="h-full w-full origin-[50%_38%] scale-[1.9] object-cover"
+              className="h-full w-full origin-[50%_26%] scale-[2.2] object-cover"
             />
           </span>
           <span className="hidden flex-col leading-none sm:flex">

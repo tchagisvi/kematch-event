@@ -1,9 +1,44 @@
+# KEMATCH EVENT — full local stack: the website + its own PostgreSQL database.
+#   docker compose up --build        → http://localhost:3000   (admin: http://localhost:3000/admin)
+#   docker compose down              → stop (data is kept in the "pgdata" volume)
+#   docker compose down -v           → stop and delete the local database
+# Optional: put ADMIN_PASSWORD, NEXT_PUBLIC_WHATSAPP_NUMBER… in a .env file next to this one.
+
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kematch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kematch-local}
+      POSTGRES_DB: kematch
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kematch -d kematch"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    # No public port: only the web service talks to the database (through the Docker network).
+
   web:
-    build: .
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-}
+        NEXT_PUBLIC_CONTACT_EMAIL: ${NEXT_PUBLIC_CONTACT_EMAIL:-}
     ports:
       - "3000:3000"
-    env_file:
-      - path: .env
-        required: false
+    environment:
+      DATABASE_URL: postgres://kematch:${POSTGRES_PASSWORD:-kematch-local}@db:5432/kematch
+      # Local demo password only — change it in .env; never reuse it in production.
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-kematch-local-admin}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      NOTIFY_EMAIL: ${NOTIFY_EMAIL:-}
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  pgdata:
