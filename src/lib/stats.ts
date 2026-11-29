@@ -11,6 +11,51 @@ export interface DashboardStats {
   upcomingEvents: { reference: string; date: string; label: string; kind: "order" | "quote" }[];
   topProducts: { label: string; qty: number }[];
   statusDistribution: Record<OrderStatus, number>;
+  history: MonthStats[];
+  conversionPercent: number | null;
+}
+
+export interface MonthStats {
+  month: string; // YYYY-MM
+  revenueCents: number;
+  orders: number;
+  quotes: number;
+  acceptedQuotes: number;
+}
+
+/** Last `months` calendar months (oldest first), including empty months. Cancelled orders are excluded. */
+export function computeHistory(
+  orders: OrderRecord[],
+  quotes: QuoteRecord[],
+  now: Date = new Date(),
+  months = 6,
+): MonthStats[] {
+  const buckets: MonthStats[] = [];
+  for (let i = months - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    buckets.push({ month: d.toISOString().slice(0, 7), revenueCents: 0, orders: 0, quotes: 0, acceptedQuotes: 0 });
+  }
+  const byMonth = new Map(buckets.map((b) => [b.month, b]));
+  for (const o of orders) {
+    const b = byMonth.get(o.createdAt.slice(0, 7));
+    if (!b || o.status === "cancelled") continue;
+    b.orders += 1;
+    b.revenueCents += o.totals.totalCents;
+  }
+  for (const q of quotes) {
+    const b = byMonth.get(q.createdAt.slice(0, 7));
+    if (!b) continue;
+    b.quotes += 1;
+    if (q.status === "accepted") b.acceptedQuotes += 1;
+  }
+  return buckets;
+}
+
+/** Share of answered quotes (quoted, accepted or rejected) that were accepted, in %. Null when none answered. */
+export function quoteConversionPercent(quotes: QuoteRecord[]): number | null {
+  const answered = quotes.filter((q) => q.status === "accepted" || q.status === "rejected" || q.status === "quoted");
+  if (!answered.length) return null;
+  return Math.round((quotes.filter((q) => q.status === "accepted").length / answered.length) * 100);
 }
 
 /** All indicators are computed from real stored records — never from fake numbers. */
@@ -54,5 +99,7 @@ export function computeStats(orders: OrderRecord[], quotes: QuoteRecord[], now: 
     upcomingEvents,
     topProducts,
     statusDistribution,
+    history: computeHistory(orders, quotes, now),
+    conversionPercent: quoteConversionPercent(quotes),
   };
 }
