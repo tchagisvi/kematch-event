@@ -350,7 +350,7 @@ export const fr = {
   "footer.cookies": "Cookies",
   "footer.delivery": "Livraison",
   "footer.allergens": "Allergènes",
-  "footer.mvp": "v0.4.1 — projet de fin de cours « Building Digital Products with Generative AI ».",
+  "footer.mvp": "v0.5.0 — projet de fin de cours « Building Digital Products with Generative AI ».",
   "footer.illustrations":
     "Les visuels produits sont des illustrations, pas des photos de réalisations. Prix et informations à valider par KEMATCH EVENT.",
 
@@ -428,6 +428,7 @@ export const fr = {
   "quoteStatus.accepted": "Accepté",
   "quoteStatus.rejected": "Refusé",
   "quoteStatus.cancelled": "Annulé",
+  "nav.admin": "Espace admin",
 } as const;
 
 export type MessageKey = keyof typeof fr;
