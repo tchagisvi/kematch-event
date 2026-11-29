@@ -352,7 +352,7 @@ export const en: Dictionary = {
   "footer.cookies": "Cookies",
   "footer.delivery": "Delivery",
   "footer.allergens": "Allergens",
-  "footer.mvp": "v0.6.1 — end-of-course project “Building Digital Products with Generative AI”.",
+  "footer.mvp": "v0.7.0 — end-of-course project “Building Digital Products with Generative AI”.",
   "footer.illustrations":
     "Product visuals are illustrations, not photos of actual creations. Prices and information to be validated by KEMATCH EVENT.",
 
@@ -452,9 +452,11 @@ export const en: Dictionary = {
   "subject.other": "Other",
   "whatsapp.button": "Message us on WhatsApp",
   "whatsapp.prefill": "Hello KEMATCH EVENT, I have a question",
-  "footer.follow": "Follow and contact us",
+  "footer.follow": "Follow us",
   "err.subject": "Choose a subject.",
   "err.reference": "Invalid reference (format KMO-XXXXXX or KME-XXXXXX).",
   "err.contactMessage": "Your message must be between 10 and 2000 characters.",
   "err.consent": "Please tick this box so that we can reply to you.",
+  "social.show": "Show our social networks",
+  "social.hide": "Hide our social networks",
 };

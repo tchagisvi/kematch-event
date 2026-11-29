@@ -352,7 +352,7 @@ export const zh: Dictionary = {
   "footer.cookies": "Cookie",
   "footer.delivery": "配送",
   "footer.allergens": "过敏原",
-  "footer.mvp": "v0.6.1 — 课程结业项目「Building Digital Products with Generative AI」。",
+  "footer.mvp": "v0.7.0 — 课程结业项目「Building Digital Products with Generative AI」。",
   "footer.illustrations":
     "产品图片均为示意图，并非实际作品照片。价格及信息以 KEMATCH EVENT 确认为准。",
 
@@ -452,9 +452,11 @@ export const zh: Dictionary = {
   "subject.other": "其他",
   "whatsapp.button": "通过 WhatsApp 联系我们",
   "whatsapp.prefill": "您好 KEMATCH EVENT，我有一个问题",
-  "footer.follow": "关注并联系我们",
+  "footer.follow": "关注我们",
   "err.subject": "请选择一个主题。",
   "err.reference": "编号无效（格式为 KMO-XXXXXX 或 KME-XXXXXX）。",
   "err.contactMessage": "留言长度须为 10 至 2000 个字符。",
   "err.consent": "请勾选此项，以便我们回复您。",
+  "social.show": "显示我们的社交网络",
+  "social.hide": "隐藏我们的社交网络",
 };

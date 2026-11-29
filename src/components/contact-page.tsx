@@ -7,6 +7,7 @@ import { whatsappUrl } from "@/lib/notify";
 import { CONTACT_EMAIL, WHATSAPP_NUMBER, configuredSocialLinks } from "@/lib/social";
 import { toFieldErrors, type FieldErrors } from "@/lib/validation";
 import { useLang } from "./lang-provider";
+import { SocialButton } from "./social-button";
 import { SocialIcon } from "./social-icon";
 
 const EMPTY = { name: "", email: "", phone: "", subject: "", orderReference: "", message: "", consent: false, website: "" };
@@ -133,14 +134,9 @@ export function ContactPage() {
             {socials.length > 0 && (
               <>
                 <p className="mt-4 font-semibold">{t("footer.follow")}</p>
-                <ul className="mt-2 flex gap-2">
+                <ul className="mt-3 flex gap-3">
                   {socials.map((s) => (
-                    <li key={s.id}>
-                      <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label}
-                        className="flex h-10 w-10 items-center justify-center rounded-full border border-copper/40 hover:border-terracotta hover:text-terracotta">
-                        <SocialIcon id={s.id} />
-                      </a>
-                    </li>
+                    <li key={s.id}><SocialButton id={s.id} href={s.url} label={s.label} /></li>
                   ))}
                 </ul>
               </>

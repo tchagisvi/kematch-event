@@ -1,27 +1,54 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { whatsappUrl } from "@/lib/notify";
-import { WHATSAPP_NUMBER } from "@/lib/social";
+import { WHATSAPP_NUMBER, configuredSocialLinks } from "@/lib/social";
 import { useLang } from "./lang-provider";
-import { SocialIcon } from "./social-icon";
+import { SocialButton } from "./social-button";
 
-/** Floating WhatsApp button, bottom-right on every public page (hidden in the admin area). */
+/**
+ * Floating social buttons, bottom-right on every public page (hidden in the admin area).
+ * WhatsApp is always visible; the other networks are stacked above it on larger screens and
+ * open with a "+" toggle on phones to keep the screen clear.
+ */
 export function WhatsAppButton() {
   const { t } = useLang();
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
   if (pathname?.startsWith("/admin")) return null;
+  const socials = configuredSocialLinks();
+
   return (
-    <a
-      href={whatsappUrl(WHATSAPP_NUMBER, t("whatsapp.prefill"))}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={t("whatsapp.button")}
-      title={t("whatsapp.button")}
-      className="group fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-[#25D366] p-4 text-white shadow-xl shadow-black/20 transition hover:scale-105 hover:brightness-95 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
-    >
-      <SocialIcon id="whatsapp" className="h-7 w-7" />
-      <span className="hidden pr-1 text-sm font-semibold sm:group-hover:inline">{t("whatsapp.button")}</span>
-    </a>
+    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-center gap-3">
+      {socials.length > 0 && (
+        <>
+          <ul id="floating-socials" className={`${open ? "flex" : "hidden"} flex-col items-center gap-3 sm:flex`}>
+            {socials.map((s) => (
+              <li key={s.id}>
+                <SocialButton id={s.id} href={s.url} label={s.label} size="md" className="shadow-lg shadow-black/25" />
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="floating-socials"
+            aria-label={open ? t("social.hide") : t("social.show")}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-brown text-xl text-ivory shadow-lg sm:hidden"
+          >
+            <span aria-hidden="true" className={`transition ${open ? "rotate-45" : ""}`}>+</span>
+          </button>
+        </>
+      )}
+      <SocialButton
+        id="whatsapp"
+        href={whatsappUrl(WHATSAPP_NUMBER, t("whatsapp.prefill"))}
+        label={t("whatsapp.button")}
+        size="lg"
+        className="shadow-xl shadow-black/25"
+      />
+    </div>
   );
 }
